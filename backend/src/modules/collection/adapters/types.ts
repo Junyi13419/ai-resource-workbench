@@ -1,8 +1,11 @@
 /**
- * 平台采集适配器抽象（W2 采集框架）
- * 采集三级兜底：L1 接口直采（本框架，W2）→ L2 cheerio 结构化解析（W3）→ L3 Playwright 兜底（W3+）。
- * 各平台以适配器实现接入，采集器不感知平台差异。
+ * 平台采集适配器抽象（W2 采集框架，W3 三级兜底）
+ * 采集三级兜底：L1 接口直采（HTTP JSON，W2）→ L2 cheerio 结构化解析（W3）→ L3 Playwright 渲染兜底（W3）。
+ * 各平台以适配器实现接入，采集器不感知平台差异；兜底链见 fallback.ts。
  */
+
+/** 采集层级标识 */
+export type CollectLevel = 'L1' | 'L2' | 'L3';
 
 /** 采集到的原始资源条目（适配器统一输出，字段尽力而为，入库前归一化） */
 export interface RawResourceItem {
@@ -36,6 +39,32 @@ export interface CollectContext {
 export interface PlatformAdapter {
   /** 平台编码（对应 platform.name，如 'llm_token_demo'） */
   platformCode: string;
+  /** 采集层级：L1 接口直采 / L2 结构化解析 / L3 渲染兜底 */
+  level: CollectLevel;
   /** 执行一次采集，输出原始资源条目列表 */
   collect(ctx: CollectContext): Promise<RawResourceItem[]>;
+}
+
+/** L2/L3 结构化解析选择器配置（对应 platform.config.collect.selectors） */
+export interface SelectorConfig {
+  /** 列表项选择器；缺省时退化为同源链接提取 */
+  item?: string;
+  /** 标题选择器（item 内，取文本） */
+  title?: string;
+  /** 链接选择器（item 内；缺省取第一个 <a> 的 href） */
+  url?: string;
+  /** 摘要选择器（item 内，取文本） */
+  summary?: string;
+  /** 标签选择器（item 内，多元素取文本，支持逗号分隔） */
+  tags?: string;
+  /** 截止时间选择器（item 内，取文本后解析为 ISO） */
+  deadline?: string;
+}
+
+/** 平台采集配置（platform.config.collect 段） */
+export interface PlatformCollectConfig {
+  /** 列表页/接口地址 */
+  listUrl?: string;
+  /** L2/L3 结构化解析选择器 */
+  selectors?: SelectorConfig;
 }

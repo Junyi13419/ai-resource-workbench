@@ -1,0 +1,102 @@
+import * as cheerio from 'cheerio';
+import type { RawResourceItem, SelectorConfig } from './types.js';
+
+/**
+ * 结构化提取工具（W3，L2 cheerio / L3 Playwright 渲染后共用）
+ * 选择器配置驱动：平台在 platform.config.collect.selectors 声明 item/title/url/summary/tags/deadline，
+ * 缺省时退化为「同源链接提取」，保证零配置平台也能跑通骨架。
+ */
+
+/** 抓取 HTML 文本（校验内容类型，非 HTML 抛错交由兜底链降级） */
+export async function fetchHtmlText(url: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
+  const res = await fetch(url, {
+    signal: signal ?? AbortSignal.timeout(timeoutMs),
+    headers: {
+      'user-agent': 'ai-resource-workbench-collector/0.1',
+      accept: 'text/html,application/xhtml+xml;q=0.9',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`列表页返回 HTTP ${res.status}`);
+  }
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.includes('html')) {
+    throw new Error(`期望 HTML 响应，实际为 ${contentType || '未知类型'}`);
+  }
+  return res.text();
+}
+
+/** 解析截止时间文本：支持 2026-12-31 / 2026/12/31 / 2026年12月31日，返回 ISO 日期；无法识别返回空串 */
+export function parseDeadline(text: string): string {
+  const cleaned = text.replace(/[年月]/g, '-').replace(/[日号]/g, '');
+  const m = cleaned.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!m) return '';
+  const [, y, mo, d] = m;
+  const month = Number(mo);
+  const day = Number(d);
+  // 直接拼装日期串，避免 Date 本地化转换引入时区偏移
+  if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+  return `${y}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+}
+
+/** 相对链接转绝对链接（非法链接返回空串） */
+function resolveUrl(href: string | undefined, baseUrl: string): string {
+  if (!href) return '';
+  try {
+    return new URL(href, baseUrl).toString();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 从 HTML 提取资源条目。
+ * - 配置了 item 选择器：按列表项提取，字段选择器在项内查找；
+ * - 未配置：退化为同源 <a> 链接提取（同 origin 去重，上限 200 条）。
+ */
+export function extractItems(html: string, selectors: SelectorConfig, baseUrl: string): RawResourceItem[] {
+  const $ = cheerio.load(html);
+  const items: RawResourceItem[] = [];
+  const seen = new Set<string>();
+
+  const push = (sourceUrl: string, title: string, extra?: Partial<RawResourceItem>) => {
+    if (!sourceUrl || seen.has(sourceUrl) || items.length >= 200) return;
+    seen.add(sourceUrl);
+    items.push({ sourceUrl, title: title || sourceUrl, ...extra });
+  };
+
+  if (selectors.item) {
+    $(selectors.item).each((_, el) => {
+      const $el = $(el);
+      const url = resolveUrl(
+        selectors.url ? $el.find(selectors.url).first().attr('href') : $el.find('a').first().attr('href'),
+        baseUrl,
+      );
+      if (!url) return;
+      const title = selectors.title ? $el.find(selectors.title).first().text().trim() : '';
+      const summary = selectors.summary ? $el.find(selectors.summary).first().text().trim() : '';
+      const tags = selectors.tags
+        ? $el.find(selectors.tags).map((_, t) => $(t).text().trim()).get().filter(Boolean)
+        : [];
+      const deadlineIso = selectors.deadline ? parseDeadline($el.find(selectors.deadline).first().text()) : '';
+      push(url, title, {
+        summary: summary || undefined,
+        tags: tags.length > 0 ? tags : undefined,
+        deadlineIso: deadlineIso || undefined,
+        payload: { extractedFrom: 'structured' },
+      });
+    });
+    return items;
+  }
+
+  // 退化模式：同源链接提取
+  const origin = new URL(baseUrl).origin;
+  $('a[href]').each((_, el) => {
+    const href = $(el).attr('href');
+    if (!href || href.startsWith('javascript:') || href.startsWith('#')) return;
+    const abs = resolveUrl(href, baseUrl);
+    if (!abs.startsWith(origin)) return;
+    push(abs, $(el).text().trim());
+  });
+  return items;
+}

@@ -19,9 +19,13 @@ function mockFetch(contentType: string, body: string, status = 200) {
   );
 }
 
-describe('HttpFetchAdapter（L1 接口直采）', () => {
+describe('HttpFetchAdapter（L1 接口直采，W3 收紧为纯 JSON）', () => {
   const adapter = new HttpFetchAdapter('demo', 'https://platform.com/api/list');
   const ctx = { taskType: 'full' as const, requestTimeoutMs: 5_000 };
+
+  it('level 为 L1', () => {
+    expect(adapter.level).toBe('L1');
+  });
 
   it('解析 JSON 数组响应并映射字段', async () => {
     mockFetch('application/json', JSON.stringify([
@@ -41,12 +45,9 @@ describe('HttpFetchAdapter（L1 接口直采）', () => {
     expect(items[0].sourceUrl).toBe('https://platform.com/r/9');
   });
 
-  it('HTML 响应提取同源链接作为候选', async () => {
-    mockFetch('text/html', '<a href="/r/1">资源一</a><a href="https://other.com/x">外站</a><a href="/r/1">重复</a>');
-    const items = await adapter.collect(ctx);
-    expect(items).toHaveLength(1);
-    expect(items[0].sourceUrl).toBe('https://platform.com/r/1');
-    expect(items[0].title).toBe('资源一');
+  it('HTML 响应抛错转交 L2/L3 兜底（W3 起 HTML 归 L2）', async () => {
+    mockFetch('text/html', '<a href="/r/1">资源一</a>');
+    await expect(adapter.collect(ctx)).rejects.toThrow('转交 L2/L3 兜底');
   });
 
   it('非 2xx 响应抛错（触发上层重试）', async () => {

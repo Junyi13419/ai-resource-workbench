@@ -3,17 +3,24 @@ import { loadConfig } from '../../config/index.js';
 import { query } from '../../db/pool.js';
 import { RetryExhaustedError, withRetry } from '../../common/retry.js';
 import { computeResourceFingerprint, computeSourceFingerprint } from '../../common/fingerprint.js';
-import { getAdapter } from './adapters/registry.js';
+import { resolveAdapter } from './adapters/registry.js';
+import { createFallbackAdapter } from './adapters/fallback.js';
 import type { PlatformAdapter, RawResourceItem } from './adapters/types.js';
 
 /**
- * 采集器（W2 采集框架核心）
- * 流程：认领任务 → 平台适配器采集（拍板 C-5：3 次重试、指数退避 1min/5min/30min）
+ * 采集器（W2 采集框架核心，W3 接入三级兜底链）
+ * 流程：认领任务 → 解析平台采集链（显式注册链优先，默认 L1→L2→L3 兜底链）
+ *      → 采集（拍板 C-5：3 次重试、指数退避 1min/5min/30min）
  *      → 指纹去重入库（status=pending_review，一期纯人工初审，拍板 C-3）
  *      → 落采集日志 → 任务收尾。
  * 重试耗尽转告警（alert）并置任务 failed、next_run_at 置空，等待人工补采（拍板 C-5 失败队列）。
  * 数据层读写经 CollectStore 抽象注入，便于单测（FakeStore）与后续换存储。
  */
+
+export interface PlatformRef {
+  name: string;
+  config: Record<string, unknown>;
+}
 
 export interface ClaimedTask {
   id: string;
@@ -45,8 +52,8 @@ export interface LogRow {
 export interface CollectStore {
   /** 认领任务：仅当状态非 running 且到期时置 running 并返回，否则返回 null */
   claimTask(taskId: string): Promise<ClaimedTask | null>;
-  /** 查平台名称（适配器注册键） */
-  getPlatformName(platformId: string): Promise<string | null>;
+  /** 查平台名称与采集配置（链解析依据） */
+  getPlatform(platformId: string): Promise<PlatformRef | null>;
   /** 按指纹查已有资源 id（去重键） */
   findResourceByFingerprint(fingerprint: string): Promise<string | null>;
   /** 新资源入库（status/data_status 等由表默认值兜底为 pending_review/fresh） */
@@ -75,9 +82,12 @@ export function createPgCollectStore(q: { query: typeof query } = { query }): Co
       return (res.rowCount ?? 0) > 0 ? res.rows[0] : null;
     },
 
-    async getPlatformName(platformId) {
-      const res = await q.query<{ name: string }>('SELECT name FROM platform WHERE id = $1', [platformId]);
-      return (res.rowCount ?? 0) > 0 ? res.rows[0].name : null;
+    async getPlatform(platformId) {
+      const res = await q.query<{ name: string; config: Record<string, unknown> }>(
+        'SELECT name, config FROM platform WHERE id = $1',
+        [platformId],
+      );
+      return (res.rowCount ?? 0) > 0 ? res.rows[0] : null;
     },
 
     async findResourceByFingerprint(fingerprint) {
@@ -120,8 +130,8 @@ export function createPgCollectStore(q: { query: typeof query } = { query }): Co
 export interface RunCollectDeps {
   /** 数据层注入（默认 PG） */
   store?: CollectStore;
-  /** 适配器覆盖（测试用）；缺省按平台名查注册表 */
-  adapterOverride?: PlatformAdapter;
+  /** 适配器/链覆盖（测试用）；缺省按平台配置解析三级兜底链 */
+  adapterOverride?: PlatformAdapter | PlatformAdapter[];
   /** 告警钩子（生产为日志告警，拍板 C-5：重试耗尽转告警） */
   alert?: (message: string, err: unknown) => void;
   /** 重试参数注入（默认取配置拍板 C-5） */
@@ -151,15 +161,24 @@ export async function runCollectTask(
     return { fetched: 0, inserted: 0, duplicated: 0 };
   }
 
-  const platformName = await store.getPlatformName(claimed.platform_id);
-  if (!platformName) {
+  const platform = await store.getPlatform(claimed.platform_id);
+  if (!platform) {
     await failTask(store, claimed.id, claimed.platform_id, '平台不存在', alert, logger);
     return { fetched: 0, inserted: 0, duplicated: 0 };
   }
 
-  const adapter = deps.adapterOverride ?? getAdapter(platformName);
+  const adapter = deps.adapterOverride
+    ? createFallbackAdapter(platform.name, Array.isArray(deps.adapterOverride) ? deps.adapterOverride : [deps.adapterOverride])
+    : resolveAdapter(platform.name, platform.config);
   if (!adapter) {
-    await failTask(store, claimed.id, claimed.platform_id, `平台「${platformName}」未注册采集适配器`, alert, logger);
+    await failTask(
+      store,
+      claimed.id,
+      claimed.platform_id,
+      `平台「${platform.name}」未配置采集链（platform.config.collect 缺 listUrl）`,
+      alert,
+      logger,
+    );
     return { fetched: 0, inserted: 0, duplicated: 0 };
   }
 
@@ -176,7 +195,7 @@ export async function runCollectTask(
         sleep: retry.sleep,
         onRetry: (err, failedAttempt, nextDelayMs) =>
           logger.warn(
-            { taskId: claimed.id, platform: platformName, failedAttempt, nextDelayMs },
+            { taskId: claimed.id, platform: platform.name, failedAttempt, nextDelayMs },
             `采集第 ${failedAttempt} 次失败，${Math.round(nextDelayMs / 1000)}s 后重试：${String(err)}`,
           ),
       },
@@ -195,7 +214,7 @@ export async function runCollectTask(
       logger.warn({ taskId: claimed.id }, '条目缺少 sourceUrl/title，跳过');
       continue;
     }
-    const fingerprint = computeResourceFingerprint(platformName, item.sourceUrl, item.deadlineIso ?? '');
+    const fingerprint = computeResourceFingerprint(platform.name, item.sourceUrl, item.deadlineIso ?? '');
     const existing = await store.findResourceByFingerprint(fingerprint);
     if (existing) {
       duplicated++;
@@ -221,7 +240,7 @@ export async function runCollectTask(
     status: 'success',
     attempt: retry.retries + 1,
     message: `采集完成：抓取 ${summary.fetched} 条，新增 ${summary.inserted} 条，去重 ${summary.duplicated} 条`,
-    payload: { ...summary, platform: platformName, taskType: claimed.task_type },
+    payload: { ...summary, platform: platform.name, taskType: claimed.task_type },
   });
   // 拍板 C-2：T+1 全量校准，成功任务 24h 后再次运行
   await store.markTaskFinished(claimed.id, 'success', new Date(Date.now() + 24 * 3600 * 1000));

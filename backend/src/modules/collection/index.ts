@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../../db/pool.js';
-import { listAdapters } from './adapters/registry.js';
+import { listChains } from './adapters/registry.js';
 import { runCollectTask } from './collector.js';
 
 /**
@@ -63,6 +63,9 @@ export default async function collection(app: FastifyInstance): Promise<void> {
     }
   });
 
-  /** 适配器自检：GET /api/v1/collect/adapters */
-  app.get('/api/v1/collect/adapters', async () => ({ adapters: listAdapters() }));
+  /** 采集链自检：GET /api/v1/collect/adapters（W3：展示注册链与层级） */
+  app.get('/api/v1/collect/adapters', async () => ({
+    chains: listChains(),
+    defaultChain: ['L1(接口直采)', 'L2(cheerio 结构化)', 'L3(Playwright 渲染兜底)'],
+  }));
 }

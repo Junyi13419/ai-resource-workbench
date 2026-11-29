@@ -1,13 +1,13 @@
 import type { CollectContext, PlatformAdapter, RawResourceItem } from './types.js';
 
 /**
- * 通用 HTTP 采集适配器（L1 接口直采，采集框架默认实现，W2）
- * - 配置化列表地址：平台开通接口后仅需注入 listUrl 即可接入；
- * - JSON 响应：识别数组或 {items/list/data} 包裹，映射 url/title/summary 等字段；
- * - HTML 响应：提取同源链接作为候选条目（粗提取，结构化解析由 L2 适配器在 W3 替换）。
- * 真实平台适配器（各平台专有字段、签名鉴权等）在 W3 按同接口实现并注册，替换/补充本适配器。
+ * L1 接口直采适配器（W2 框架默认，W3 收紧为纯 JSON 接口）
+ * 平台开通 JSON 接口后仅需注入 listUrl 即可接入；非 JSON 响应抛错，由兜底链降级到 L2/L3。
+ * 各平台专有字段、签名鉴权等由真实平台适配器按同接口实现并注册，替换本默认实现。
  */
 export class HttpFetchAdapter implements PlatformAdapter {
+  readonly level = 'L1' as const;
+
   constructor(
     public platformCode: string,
     private listUrl: string,
@@ -26,10 +26,11 @@ export class HttpFetchAdapter implements PlatformAdapter {
     }
 
     const contentType = res.headers.get('content-type') ?? '';
-    if (contentType.includes('application/json')) {
-      return this.parseJson(await res.json());
+    if (!contentType.includes('application/json')) {
+      // 非 JSON 接口：交由兜底链降级 L2（HTML 结构化解析）/ L3（渲染兜底）
+      throw new Error(`期望 JSON 接口响应，实际为 ${contentType || '未知类型'}，转交 L2/L3 兜底`);
     }
-    return this.parseHtml(await res.text());
+    return this.parseJson(await res.json());
   }
 
   private parseJson(data: unknown): RawResourceItem[] {
@@ -52,23 +53,6 @@ export class HttpFetchAdapter implements PlatformAdapter {
       })
       .filter((x): x is RawResourceItem => x !== null);
   }
-
-  private parseHtml(html: string): RawResourceItem[] {
-    const origin = new URL(this.listUrl).origin;
-    const seen = new Set<string>();
-    const items: RawResourceItem[] = [];
-    const re = /<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([^<]{0,120})<\/a>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html)) !== null && items.length < 200) {
-      const href = m[1];
-      if (!href || href.startsWith('javascript:') || href.startsWith('#')) continue;
-      const abs = new URL(href, this.listUrl).toString();
-      if (!abs.startsWith(origin) || seen.has(abs)) continue;
-      seen.add(abs);
-      items.push({ sourceUrl: abs, title: decodeEntities(m[2]).trim() || abs });
-    }
-    return items;
-  }
 }
 
 function pickArray(data: unknown): unknown[] {
@@ -83,13 +67,4 @@ function pickArray(data: unknown): unknown[] {
 
 function str(v: unknown): string | undefined {
   return typeof v === 'string' && v.trim() ? v.trim() : undefined;
-}
-
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
 }

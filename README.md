@@ -70,6 +70,21 @@ npm -w frontend run dev  # 前端 :3002
 - [x] 单测 24 项全绿（指纹 / 重试 / 适配器 / 采集器 FakeStore）
 - [ ] 真实平台适配器接入（W3 按各平台接口实现并注册，替换框架默认适配器）
 
+## W3 里程碑（采集兜底 + 资源服务，本轮完成采集兜底部分）
+
+- [x] 三级兜底链架构：L1 接口直采 → L2 cheerio 结构化解析 → L3 Playwright 渲染兜底
+- [x] L1 收紧：HTTP 适配器仅接受 JSON 接口响应，非 JSON 抛错转交 L2/L3 兜底
+- [x] L2 cheerio 适配器：选择器驱动结构化解析（item/title/url/summary/tags/deadline），支持链接退化模式与标题缺失兜底
+- [x] L3 Playwright 适配器：懒加载浏览器渲染兜底，`domcontentloaded` + `networkidle` 等待，进程退出前清理浏览器实例
+- [x] 提取工具 extract：content-type 校验、截止日期归一化（直接拼装避免时区偏移）、单页上限 200 条
+- [x] FallbackAdapter 降级策略：按链顺序失败或空结果降级，全败聚合报错
+- [x] 注册表升级为链注册：显式注册链优先、默认链按 platform.config.collect（listUrl/selectors）构建
+- [x] 采集器接入兜底链：未传覆盖时按注册表链执行，未配置采集链时明确报错
+- [x] 适配器自检路由扩展：返回已注册链 + 默认三级链描述
+- [x] 单测 46 项全绿（10 个测试文件：含 extract / fallback / default-chain / playwright-adapter 新增用例）
+- [ ] 真实平台适配器接入（按各平台 config.collect 配置链）
+- [ ] 资源服务（resources 模块：列表/详情/搜索/标签）
+
 ## 排期
 
 W1 基线与地基 → W2 数据层+采集框架 → W3 采集兜底+资源服务 → W4 导流+用户转化+前端骨架 → W5 领取/订阅+智能体基础版 → W6 大屏+后台 → W7 验收加固 → W8 灰度上线。详见《AI资源聚合工作台-项目交付方案.md》第 6 章。

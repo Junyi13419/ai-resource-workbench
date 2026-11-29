@@ -36,8 +36,8 @@ class FakeStore implements CollectStore {
     return { id: t.id, platform_id: t.platform_id, task_type: t.task_type, config: {} };
   }
 
-  async getPlatformName() {
-    return 'demo_platform';
+  async getPlatform() {
+    return { name: 'demo_platform', config: {} };
   }
 
   async findResourceByFingerprint(fingerprint: string) {
@@ -70,6 +70,7 @@ function fakeAdapter(behavior: Array<RawResourceItem[] | Error>): PlatformAdapte
   let i = 0;
   return {
     platformCode: 'demo_platform',
+    level: 'L1',
     async collect() {
       const next = behavior[Math.min(i, behavior.length - 1)];
       i++;
@@ -134,13 +135,22 @@ describe('runCollectTask（W2 采集器）', () => {
     expect(task.nextRunAt).toBeNull(); // 等待人工补采，不自动重跑
   });
 
-  it('平台未注册适配器时任务置失败并记录原因', async () => {
+  it('平台未配置采集链时任务置失败并记录原因（W3：链解析）', async () => {
     const store = new FakeStore();
     const summary = await runCollectTask('1', fakeLogger(), { store, retry: fastRetry });
     expect(summary).toEqual({ fetched: 0, inserted: 0, duplicated: 0 });
     expect(store.logs[0].status).toBe('failed');
-    expect(store.logs[0].message).toContain('未注册采集适配器');
+    expect(store.logs[0].message).toContain('未配置采集链');
     expect(store.tasks.get('1')!.status).toBe('failed');
+  });
+
+  it('未传覆盖时按注册表链执行采集（W3 链解析接入）', async () => {
+    const { registerChain } = await import('./adapters/registry.js');
+    registerChain('demo_platform', [fakeAdapter([[itemA]])]);
+    const store = new FakeStore();
+    const summary = await runCollectTask('1', fakeLogger(), { store, retry: fastRetry });
+    expect(summary).toEqual({ fetched: 1, inserted: 1, duplicated: 0 });
+    expect(store.tasks.get('1')!.status).toBe('success');
   });
 
   it('任务已在运行（认领失败）时直接跳过', async () => {
