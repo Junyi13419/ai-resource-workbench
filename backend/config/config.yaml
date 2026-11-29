@@ -6,4 +6,10 @@ database:
   url: postgres://postgres:postgres@localhost:5432/ai_resource_workbench
 redis:
   url: redis://localhost:6379
+# 采集配置（拍板 C-5：重试 3 次、指数退避 1min/5min/30min）
+collect:
+  retryTimes: 3
+  backoffDelaysMs: [60000, 300000, 1800000]
+  requestTimeoutMs: 30000
+  schedulerIntervalMs: 60000
 logLevel: info

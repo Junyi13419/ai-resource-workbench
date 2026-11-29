@@ -18,10 +18,21 @@ export interface DatabaseConfig {
 export interface RedisConfig {
   url: string;
 }
+export interface CollectConfig {
+  /** 采集重试次数（拍板 C-5：3 次） */
+  retryTimes: number;
+  /** 指数退避间隔毫秒（拍板 C-5：1min/5min/30min） */
+  backoffDelaysMs: number[];
+  /** 单次采集请求超时（毫秒） */
+  requestTimeoutMs: number;
+  /** 调度器轮询间隔（毫秒） */
+  schedulerIntervalMs: number;
+}
 export interface AppConfig {
   server: ServerConfig;
   database: DatabaseConfig;
   redis: RedisConfig;
+  collect: CollectConfig;
   logLevel: string;
 }
 
@@ -29,6 +40,12 @@ const DEFAULTS: AppConfig = {
   server: { port: 3000, host: '0.0.0.0' },
   database: { url: 'postgres://postgres:postgres@localhost:5432/ai_resource_workbench' },
   redis: { url: 'redis://localhost:6379' },
+  collect: {
+    retryTimes: 3,
+    backoffDelaysMs: [60_000, 300_000, 1_800_000],
+    requestTimeoutMs: 30_000,
+    schedulerIntervalMs: 60_000,
+  },
   logLevel: 'info',
 };
 
@@ -36,6 +53,7 @@ type RawFileConfig = Partial<{
   server: Partial<ServerConfig>;
   database: Partial<DatabaseConfig>;
   redis: Partial<RedisConfig>;
+  collect: Partial<CollectConfig>;
   logLevel: string;
 }>;
 
@@ -61,6 +79,20 @@ export function loadConfig(): AppConfig {
     },
     redis: {
       url: env.REDIS_URL ?? fileCfg.redis?.url ?? DEFAULTS.redis.url,
+    },
+    collect: {
+      retryTimes: Number(env.COLLECT_RETRY_TIMES ?? fileCfg.collect?.retryTimes ?? DEFAULTS.collect.retryTimes),
+      backoffDelaysMs: (
+        env.COLLECT_BACKOFF_MS
+          ? env.COLLECT_BACKOFF_MS.split(',').map((v) => Number(v))
+          : fileCfg.collect?.backoffDelaysMs ?? DEFAULTS.collect.backoffDelaysMs
+      ),
+      requestTimeoutMs: Number(
+        env.COLLECT_REQUEST_TIMEOUT_MS ?? fileCfg.collect?.requestTimeoutMs ?? DEFAULTS.collect.requestTimeoutMs,
+      ),
+      schedulerIntervalMs: Number(
+        env.COLLECT_SCHEDULER_INTERVAL_MS ?? fileCfg.collect?.schedulerIntervalMs ?? DEFAULTS.collect.schedulerIntervalMs,
+      ),
     },
     logLevel: env.LOG_LEVEL ?? fileCfg.logLevel ?? DEFAULTS.logLevel,
   };

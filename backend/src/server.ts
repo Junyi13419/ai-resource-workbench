@@ -1,10 +1,12 @@
 import Fastify from 'fastify';
 import { loadConfig } from './config/index.js';
 import { registerModules } from './modules/index.js';
+import { startScheduler, stopScheduler, type SchedulerHandle } from './modules/collection/scheduler.js';
+import { closePool } from './db/pool.js';
 
 /**
- * 服务启动器（W1 基线）
- * 模块化单体：六大模块 + common-kernel（config / db），内部按模块分目录、接口聚合。
+ * 服务启动器（W2：接入采集调度器与优雅退出）
+ * 模块化单体：六大模块 + common-kernel（config / db / common），内部按模块分目录、接口聚合。
  */
 async function main() {
   const config = loadConfig();
@@ -13,6 +15,26 @@ async function main() {
   });
 
   registerModules(app);
+
+  // 采集调度器：服务启动即拉起，按配置间隔轮询到期任务
+  const scheduler = startScheduler(app.log);
+
+  // 优雅退出：停止调度 → 关闭连接池
+  let shuttingDown = false;
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    app.log.info({ signal }, '收到退出信号，开始优雅关闭');
+    stopScheduler(scheduler);
+    try {
+      await app.close();
+      await closePool();
+    } finally {
+      process.exit(0);
+    }
+  };
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
   try {
     await app.listen({ port: config.server.port, host: config.server.host });
