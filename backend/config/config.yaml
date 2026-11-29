@@ -1,0 +1,9 @@
+# 默认配置（环境变量优先，拍板 B-3：一期环境变量 + YAML 轻量方案）
+server:
+  port: 3000
+  host: 0.0.0.0
+database:
+  url: postgres://postgres:postgres@localhost:5432/ai_resource_workbench
+redis:
+  url: redis://localhost:6379
+logLevel: info

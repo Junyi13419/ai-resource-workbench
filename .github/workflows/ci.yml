@@ -1,0 +1,58 @@
+# CI 骨架（W1）
+# 流水线：校验 → 构建 → 测试 → 镜像（拍板 B 类：GitHub Actions + 阿里云镜像仓库）
+# 部署 test → staging → 生产人工审批 在环境与镜像仓库就绪后接入
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci || npm install
+
+      - name: 类型检查
+        run: npm run typecheck
+
+      - name: 单元测试
+        run: npm test
+
+      - name: 构建
+        run: |
+          npm -w backend run build
+          npm -w frontend run build
+
+  image:
+    runs-on: ubuntu-latest
+    needs: lint-test-build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 构建后端镜像
+        run: docker build -t ai-resource-workbench/backend:${{ github.sha }} ./backend
+
+      - name: 构建前端镜像
+        run: docker build -t ai-resource-workbench/web:${{ github.sha }} ./frontend
+
+      # TODO(环境就绪后)：推送至阿里云镜像仓库
+      # - name: 推送镜像
+      #   uses: docker/login-action@v3
+      #   with:
+      #     registry: <阿里云镜像仓库地址>
+      #     username: ${{ secrets.REGISTRY_USER }}
+      #     password: ${{ secrets.REGISTRY_TOKEN }}
+      # - name: 推送
+      #   run: |
+      #     docker push ai-resource-workbench/backend:${{ github.sha }}
+      #     docker push ai-resource-workbench/web:${{ github.sha }}

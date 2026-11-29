@@ -1,0 +1,19 @@
+{
+  "name": "@ai-resource-workbench/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "前端：Vue3 + Nuxt3（11 个 MVP 页面）",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "start": "node .output/server/index.js"
+  },
+  "dependencies": {
+    "nuxt": "^3.14.1592",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@ai-resource-workbench/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "后端：Fastify + TypeScript 模块化单体（六大模块 + common-kernel）",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "migrate": "node scripts/migrate.mjs",
+    "migrate:rollback": "node scripts/migrate.mjs down"
+  },
+  "dependencies": {
+    "fastify": "^5.2.0",
+    "js-yaml": "^4.1.0",
+    "pg": "^8.16.2"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.17.0",
+    "@types/pg": "^8.11.10",
+    "dotenv": "^16.4.7",
+    "node-pg-migrate": "^9.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
