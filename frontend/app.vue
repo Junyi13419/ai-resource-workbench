@@ -9,6 +9,7 @@
         <nav class="nav">
           <NuxtLink to="/" class="nav-link">首页</NuxtLink>
           <NuxtLink to="/resources" class="nav-link">资源库</NuxtLink>
+          <NuxtLink to="/agent" class="nav-link">智能体</NuxtLink>
           <NuxtLink to="/user" class="nav-link">用户中心</NuxtLink>
         </nav>
         <div class="header-right">

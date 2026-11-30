@@ -56,6 +56,26 @@
             <p v-if="redirecting" class="action-hint">正在签发跳转令牌并离开本站…</p>
           </div>
 
+          <div class="action-card">
+            <h3>领取与收藏</h3>
+            <template v-if="isLoggedIn">
+              <button class="btn btn-claim btn-large" :disabled="claiming" @click="doClaim">
+                {{ claiming ? '领取中…' : claimed ? '已领取' : '一键领取' }}
+              </button>
+              <p v-if="claimMsg" class="action-hint">{{ claimMsg }}</p>
+              <div class="fav-row">
+                <button class="btn btn-fav" :disabled="favoriting" @click="toggleFavorite">
+                  {{ favorited ? '已收藏 · 取消' : '收藏' }}
+                </button>
+              </div>
+            </template>
+            <template v-else>
+              <p class="action-desc">
+                <NuxtLink to="/auth/login" class="inline-link">登录</NuxtLink> 后可一键领取与收藏该资源。
+              </p>
+            </template>
+          </div>
+
           <div class="action-card meta-card">
             <h3>来源</h3>
             <a :href="resource.source_url" target="_blank" rel="noopener noreferrer" class="source-link">
@@ -71,6 +91,8 @@
 
 <script setup lang="ts">
 import { apiGet, apiPost, toApiError } from '~/composables/useApi';
+import { useConversion } from '~/composables/useConversion';
+import { useAuth } from '~/composables/useAuth';
 import {
   CLAIM_METHOD_LABEL,
   REGION_LABEL,
@@ -83,6 +105,14 @@ const loading = ref(true);
 const errorMsg = ref('');
 const redirecting = ref(false);
 const redirectError = ref('');
+
+const { isLoggedIn } = useAuth();
+const { claim, addFavorite, removeFavorite } = useConversion();
+const claiming = ref(false);
+const claimed = ref(false);
+const claimMsg = ref('');
+const favoriting = ref(false);
+const favorited = ref(false);
 
 async function load() {
   loading.value = true;
@@ -117,6 +147,41 @@ async function doRedirect() {
   } catch (err) {
     redirectError.value = toApiError(err).message;
     redirecting.value = false;
+  }
+}
+
+/** 一键领取（幂等：后端对本人已领取返回 alreadyClaimed） */
+async function doClaim() {
+  if (!resource.value) return;
+  claiming.value = true;
+  claimMsg.value = '';
+  try {
+    const res = await claim(Number(resource.value.id));
+    claimed.value = true;
+    claimMsg.value = res.alreadyClaimed ? '你之前已领取过该资源' : '领取成功，请前往平台完成领取';
+  } catch (err) {
+    claimMsg.value = toApiError(err).message;
+  } finally {
+    claiming.value = false;
+  }
+}
+
+/** 收藏 / 取消收藏 */
+async function toggleFavorite() {
+  if (!resource.value) return;
+  favoriting.value = true;
+  try {
+    if (favorited.value) {
+      const res = await removeFavorite(Number(resource.value.id));
+      favorited.value = !res.removed;
+    } else {
+      const res = await addFavorite(Number(resource.value.id));
+      favorited.value = res.added;
+    }
+  } catch (err) {
+    claimMsg.value = toApiError(err).message;
+  } finally {
+    favoriting.value = false;
   }
 }
 
@@ -262,6 +327,29 @@ watch(() => route.params.id, load);
   background: #f0b429;
   color: #16283c;
   font-weight: 600;
+}
+.btn-claim {
+  background: #1e7e34;
+  color: #fff;
+  font-weight: 600;
+}
+.btn-claim:disabled {
+  background: #9e9e9e;
+}
+.btn-fav {
+  background: #fff;
+  color: #1f4e79;
+  border: 1px solid #1f4e79;
+  width: 100%;
+  padding: 9px;
+  font-size: 13px;
+}
+.fav-row {
+  margin-top: 10px;
+}
+.inline-link {
+  color: #1f4e79;
+  text-decoration: underline;
 }
 .btn-large {
   width: 100%;

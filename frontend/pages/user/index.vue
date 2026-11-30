@@ -37,6 +37,21 @@
         <p v-if="quotaError" class="quota-error">{{ quotaError }}</p>
       </div>
 
+      <div class="entries-card">
+        <NuxtLink to="/claims" class="entry">
+          <span class="entry-title">领取记录</span>
+          <span class="entry-desc">查看你已领取的资源</span>
+        </NuxtLink>
+        <NuxtLink to="/subscriptions" class="entry">
+          <span class="entry-title">订阅管理</span>
+          <span class="entry-desc">管理平台与标签订阅</span>
+        </NuxtLink>
+        <NuxtLink to="/agent" class="entry">
+          <span class="entry-title">智能体助手</span>
+          <span class="entry-desc">对话式查找与领取指引</span>
+        </NuxtLink>
+      </div>
+
       <div class="tips-card">
         <h3>额度说明</h3>
         <ul class="tips">
@@ -139,6 +154,40 @@ watch(isLoggedIn, (v) => {
 }
 .quota-card {
   margin-bottom: 18px;
+}
+.entries-card {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.entry {
+  background: #fff;
+  border: 1px solid #e8eaed;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.entry:hover {
+  border-color: #1f4e79;
+}
+.entry-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #16283c;
+}
+.entry-desc {
+  font-size: 12px;
+  color: #8a94a0;
+}
+@media (max-width: 640px) {
+  .entries-card {
+    grid-template-columns: 1fr;
+  }
 }
 .quota-main {
   text-align: center;

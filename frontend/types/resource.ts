@@ -63,3 +63,38 @@ export const SORT_LABEL: Record<string, string> = {
   deadline: '截止临近',
   hot: '最近活跃',
 };
+
+/** 领取记录行（拍板 A-1：领取记录落 resource 表内嵌字段组） */
+export interface ClaimRow {
+  id: string;
+  platform_id: string;
+  platform_name: string | null;
+  title: string;
+  claim_method: string;
+  claim_status: string;
+  claim_at: string;
+  deadline_at: string | null;
+}
+
+export interface ClaimListResult {
+  items: ClaimRow[];
+  total: number;
+}
+
+/** 收藏行 */
+export interface FavoriteRow {
+  resource_id: string;
+  title: string;
+  platform_name: string | null;
+  claim_method: string;
+  created_at: string;
+}
+
+/** 订阅行 */
+export interface SubscriptionRow {
+  id: string;
+  user_id: string;
+  plan: string;
+  status: string;
+  created_at: string;
+}

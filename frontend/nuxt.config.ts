@@ -8,10 +8,10 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'zh-CN' },
     },
   },
-  // 开发代理：/api → 后端 3000（W4 联调主链路）
+  // 开发代理：/api → 后端 3000（W4 联调主链路）；用 127.0.0.1 避免 localhost 解析到 IPv6 导致代理失败
   devServer: {
     proxy: {
-      '/api': 'http://localhost:3000',
+      '/api': 'http://127.0.0.1:3000',
     },
   },
 });
