@@ -110,6 +110,21 @@ npm -w frontend run dev  # 前端 :3002
 - [x] **平台列表接口**：`GET /api/v1/platforms`（启用平台精简列表，供前端筛选下拉）
 - [x] **导流额度接口**：`GET /api/v1/redirect/quota`（登录按 user、免登录按 ip 维度返回已用/剩余/重置时间）
 
+## W5 里程碑（领取/订阅 + 智能体基础版，已完成）
+
+- [x] **领取（幂等）**：`POST /api/v1/resources/:id/claim`——领取记录落 resource 表内嵌字段组（claim_user_id/claim_at/claim_status，拍板 A-1 不建独立历史表），已领本人重复领取返回 `{ ok:true, alreadyClaimed:true }` 不更新；领取记录分页查询 `GET /api/v1/claims`
+- [x] **收藏（幂等）**：`POST /api/v1/resources/:id/favorite`（ON CONFLICT DO NOTHING）、`DELETE /api/v1/resources/:id/favorite`、`GET /api/v1/favorites`
+- [x] **订阅（幂等）**：`POST /api/v1/subscriptions`（target 校验 `platform:x|tag:x` 正则，非法 400；active 订阅部分唯一索引去重，重复返回 `duplicated:true`）、`GET /api/v1/subscriptions`、`DELETE /api/v1/subscriptions/:id`；迁移 005 建 subscription 表（effective_at 显式写入）
+- [x] **用户转化 Store 修复**：claim 存在性判断、订阅删除键匹配、INSERT 补 effective_at
+- [x] **智能体基础版**（拍板 D-2 一期单轮+工具调用）：简化 LangGraph 风格状态图——意图识别（领取/推荐/搜索/兜底）→ 工具规划 → 参数校验 → 工具执行 → 结果组织 → SSE 输出，MAX_TOOL_ROUNDS=3
+- [x] **白名单工具**（只读）：search_resources / filter_resources / recommend_by_purpose（内置用途规则：免费/积分/兑换码/会员/地区/品类）/ get_claim_guide；白名单外工具返回 null
+- [x] **SSE 流式输出**：`POST /api/v1/agent/chat` 事件序列 meta → delta* → resources → done|error；message 校验（必填、≤500）
+- [x] **一期降级**：无模型接入恒走工具直查降级（`X-Degrade: tool-direct` 响应头 + meta 事件 degrade 字段）；Prompt 约束：禁止编造、风险原样转述、防注入、不代执行写操作
+- [x] **前端页面**：领取记录页（claims.vue）、订阅管理页（subscriptions.vue）、智能体对话页（agent.vue，fetch+ReadableStream 消费 SSE，流式打字光标）；资源详情页新增领取/收藏操作卡片（幂等提示）；用户中心新增三列入口，导航加入智能体
+- [x] **前端 /api 转发兜底路由**：Nuxt 3.21 devServer.proxy 未生效（请求被路由捕获 404），新增 `server/api/[...path].ts` catch-all 直转后端 3000（node req/res 原始流读取 + 流式回写，兼容 SSE），dev 与 build 后均生效
+- [x] 单测 160 项全绿（22 个测试文件：user 模块领取/收藏/订阅 18 项 + agent 模块工具/编排/SSE 28 项 + 既有 114 项）
+- [x] **全量验证**：后端 typecheck ✅、前端生产构建 ✅、真实 PG 冒烟——领取首次/幂等/不存在 404、收藏增/幂等/列表/删、订阅增/幂等/列表/删/非法 400、智能体 SSE 推荐/无结果不编造/X-Degrade 降级、未登录 401、经前端代理端到端注册→领取→记录全链路
+
 ## 排期
 
 W1 基线与地基 → W2 数据层+采集框架 → W3 采集兜底+资源服务 → W4 导流+用户转化+前端骨架 → W5 领取/订阅+智能体基础版 → W6 大屏+后台 → W7 验收加固 → W8 灰度上线。详见《AI资源聚合工作台-项目交付方案.md》第 6 章。
