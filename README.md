@@ -86,7 +86,26 @@ npm -w frontend run dev  # 前端 :3002
 - [x] **资源服务（W3）**：resources 模块——列表（平台/标签/领取方式/地区多维筛选 + 排序 + 分页）、详情、关键词搜索（tsvector+trgm）、标签聚合、语义检索接口契约（一期 embedding 未写入降级提示）
 - [x] 平台种子迁移：`002_seed_platforms`（up/down，ON CONFLICT 幂等）
 - [x] 单测 73 项全绿（13 个测试文件：分页工具/适配器/default-chain/platforms 种子/resources 路由与 Store）
-- [ ] 真实平台选择器校准（联调期按各平台实际页面 DOM 校准 selectors，当前退化为同源链接提取可跑通骨架）
+- [x] **真实平台选择器校准（W4 完成）**：15 家平台选择器按实际页面 DOM 校准（迁移 003 幂等同步），详见 W4 里程碑
+
+## W4 里程碑（导流 + 平台校准 + 本机数据库，已完成）
+
+- [x] **导流模块**：`POST /api/v1/redirect/tokens` 签发 HMAC-SHA256 签名 Token（base64url 载荷 + base64url 签名，`timingSafeEqual` 防时序攻击，payload 含 platformId/targetUrl/exp）；`GET /api/v1/redirect/:token` 验签 → 日额度校验 → 302 跳转；`GET /api/v1/redirect/audit` 审计列表
+- [x] **导流安全**：targetUrl 同域校验（origin 必须等于 platform.base_url origin，防开放重定向）；日额度按 user_id（登录）或 client_ip（免登录）计数，当日 0 点起 20 次/日（拍板 A-5），超限 429 + failed 审计落账
+- [x] **审计**：redirect_audit 月分区表（PARTITION BY RANGE created_at），成功/失败均落账
+- [x] **15 家平台选择器 DOM 校准**：探测脚本 `scripts/probe-platforms.mjs` 批量抓取真实页面，按 DOM 类型分类——
+  - SSR 文档站侧边栏（deepseek / kimi / zhipu / minimax / minimax_voice / baidu / aliyun / volcengine）：按文档导航选择器提取
+  - SSR 卡片（siliconflow `a.motion_card` / nvidia 站内链接卡片）：卡片型提取（item 本身为 `<a>` 时取自身 href 与文本）
+  - 纯 JS 壳（baichuan / xiaomi_llm / gitee_ai / liblibai / modelscope）：selectors 留空，退化同源链接，交 L3 Playwright 兜底
+  - 修正 4 家失效 URL（deepseek→pricing、xiaomi→mimo.mi.com/docs、liblibai→liblib.art、minimax_voice→speech-t2a-http）
+- [x] **提取工具增强（卡片型平台）**：item 为 `<a>` 时取自身 href 与文本；url 优先项内 url 选择器/项内首个 a；相对链接 resolveUrl 绝对化
+- [x] **本机数据库就绪**：本机无 PG，部署 EnterpriseDB PG16.4 便携版 + pgvector 0.8.2（PG16 Windows 二进制），initdb（trust）→ 建库 `ai_resource_workbench` → `CREATE EXTENSION vector` → 迁移 001-004 全部跑通（16 张表 + 15 家平台落库）
+- [x] **迁移脚本**：`003_sync_platform_selectors`（选择器校准同步，幂等）、`004_redirect_token_len`（redirect_audit.token 扩容 VARCHAR(64)→512，仅 ALTER 父表自动传播分区）
+- [x] **迁移脚本修正**：node-pg-migrate 需位置参数 `up`（移除不存在的 `-u`），DATABASE_URL 由环境变量读取
+- [x] **Fastify 5 兼容**：导流 Token 作路径参数超默认 100 上限，经 `routerOptions: { maxParamLength: 256 }` 传入
+- [x] 单测 95 项全绿（16 个测试文件：导流 token/store/路由 21 项 + 既有 73 项 + 提取工具卡片型用例）
+- [x] **真实 PG 冒烟通过**：采集链注册 15 条、资源列表真实查询 200、导流签发/302 跳转/审计落账、日额度用尽 429、跨域签发 400 拦截
+- [ ] 前端骨架（W4 后续：工作台列表/详情页接入导流跳转）
 
 ## 排期
 
