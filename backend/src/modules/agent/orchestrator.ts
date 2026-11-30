@@ -1,4 +1,5 @@
 import type { ResourceStore, ResourceRow } from '../resources/store.js';
+import { splitSearchSegments } from '../resources/store.js';
 import { getTool, type ToolCall } from './tools.js';
 
 /**
@@ -91,8 +92,22 @@ export function composeReply(state: AgentState): string {
   if (items.length === 0) {
     const err = state.toolResults.find((r) => r.error);
     if (err) return `查询未能完成：${err.error}。请换个说法再试试。`;
-    if (state.intent === 'claim') return '没有找到对应资源的领取指引，请确认资源名称或编号后重试。';
-    return '暂时没有找到符合条件的资源，可以换关键词或调整筛选条件再试试。';
+    // 空结果回显用户关键词（仅中文片段，避免乱码/资源名回显造成误导）
+    const echo = splitSearchSegments(state.input)
+      .filter((s) => /[一-鿿]/.test(s))
+      .slice(0, 3)
+      .join('、');
+    if (state.intent === 'claim') {
+      return echo
+        ? `没有找到与「${echo}」相关的资源的领取指引，请确认资源名称或编号后重试。`
+        : '没有找到对应资源的领取指引，请确认资源名称或编号后重试。';
+    }
+    if (state.intent === 'general') {
+      return '我是 AI 资源助手，可以帮你搜索、推荐 AI 资源，或查询资源的领取指引。试试问我「有哪些免费的 AI 资源」。';
+    }
+    return echo
+      ? `暂时没有找到与「${echo}」相关的已发布资源，可以换个关键词或调整筛选条件再试试。`
+      : '暂时没有找到符合条件的资源，可以换关键词或调整筛选条件再试试。';
   }
 
   const lines: string[] = [];
@@ -102,7 +117,8 @@ export function composeReply(state: AgentState): string {
   lines.push(`找到 ${uniq.length} 个相关资源：`);
   uniq.slice(0, 5).forEach((r, i) => {
     const claimLabel = { free: '免费', points: '积分', code: '兑换码', vip: '会员' }[r.claim_method] ?? r.claim_method;
-    lines.push(`${i + 1}. ${r.title}（${r.platform_name ?? '未知平台'} · ${claimLabel}领取）`);
+    const regionLabel = r.region === 'domestic' ? '国内' : r.region === 'overseas' ? '海外' : r.region;
+    lines.push(`${i + 1}. ${r.title}（${r.platform_name ?? '未知平台'} · ${regionLabel} · 领取方式：${claimLabel}）`);
     if (r.quota_desc) lines.push(`   额度：${r.quota_desc}`);
     if (r.deadline_at) lines.push(`   截止：${new Date(r.deadline_at).toLocaleDateString('zh-CN')}`);
     if (r.risk_note) lines.push(`   风险提示：${r.risk_note}`);

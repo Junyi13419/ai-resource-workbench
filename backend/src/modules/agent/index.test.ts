@@ -1,7 +1,17 @@
 import Fastify from 'fastify';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { createAgentPlugin } from './index.js';
 import type { ResourceStore, ResourceRow } from '../resources/store.js';
+import { createAuthToken } from '../user/token.js';
+
+const SECRET = 'agent-route-secret';
+/** 构造合法登录令牌（与路由 loadConfig().redirect.secret 同源） */
+function makeToken(): string {
+  return createAuthToken(
+    { userId: 1, username: 'tester', exp: Math.floor(Date.now() / 1000) + 3600 },
+    SECRET,
+  );
+}
 
 function makeRow(id: string, overrides: Partial<ResourceRow> = {}): ResourceRow {
   return {
@@ -74,12 +84,41 @@ async function buildApp(store: ResourceStore = createFakeStore()) {
 }
 
 describe('agent 路由（W5 智能体 SSE）', () => {
+  beforeEach(() => {
+    process.env.REDIRECT_SECRET = SECRET;
+  });
+  afterEach(() => {
+    delete process.env.REDIRECT_SECRET;
+  });
+
+  it('未登录访问 /api/v1/agent/chat 返回 401（W7 安全加固）', async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/chat',
+      payload: { message: '帮我找免费的资源' },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('错误令牌访问 /api/v1/agent/chat 返回 401', async () => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/chat',
+      payload: { message: '帮我找免费的资源' },
+      headers: { authorization: 'Bearer wrong.token' },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
   it('POST /api/v1/agent/chat 返回 SSE 事件序列 meta → delta* → resources → done', async () => {
     const app = await buildApp();
     const res = await app.inject({
       method: 'POST',
       url: '/api/v1/agent/chat',
       payload: { message: '帮我找免费的资源' },
+      headers: { authorization: `Bearer ${makeToken()}` },
     });
 
     expect(res.statusCode).toBe(200);
@@ -110,6 +149,7 @@ describe('agent 路由（W5 智能体 SSE）', () => {
       method: 'POST',
       url: '/api/v1/agent/chat',
       payload: { message: '资源 1 怎么领取' },
+      headers: { authorization: `Bearer ${makeToken()}` },
     });
 
     const events = parseSse(res.payload);
@@ -123,13 +163,19 @@ describe('agent 路由（W5 智能体 SSE）', () => {
 
   it('message 缺失或超长返回 400', async () => {
     const app = await buildApp();
-    const empty = await app.inject({ method: 'POST', url: '/api/v1/agent/chat', payload: {} });
+    const empty = await app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/chat',
+      payload: {},
+      headers: { authorization: `Bearer ${makeToken()}` },
+    });
     expect(empty.statusCode).toBe(400);
 
     const long = await app.inject({
       method: 'POST',
       url: '/api/v1/agent/chat',
       payload: { message: 'x'.repeat(501) },
+      headers: { authorization: `Bearer ${makeToken()}` },
     });
     expect(long.statusCode).toBe(400);
   });

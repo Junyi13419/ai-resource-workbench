@@ -3,13 +3,15 @@ import type { ResourceStore } from '../resources/store.js';
 import { createPgResourceStore } from '../resources/store.js';
 import { runAgent, toResourceCard, type AgentState } from './orchestrator.js';
 import { AGENT_SYSTEM_PROMPT } from './prompt.js';
+import { loadConfig } from '../../config/index.js';
+import { verifyAuthToken } from '../user/token.js';
 
 /**
  * 智能体模块（W5：状态图编排 + 四类工具白名单 + Prompt + SSE 流式）
  * 降级链路：模型不可用 → 工具直查降级（X-Degrade: tool-direct，拍板 D-3）。
  *
  * 路由：
- * - POST /api/v1/agent/chat  对话入口（SSE 流式）
+ * - POST /api/v1/agent/chat  对话入口（SSE 流式，需登录 Bearer 鉴权）
  * 事件序列：meta → delta* → resources → done | error
  */
 
@@ -20,6 +22,17 @@ interface SseWriter {
 
 function sseFormat(event: string, data: unknown): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+/** 从请求头解析 Bearer 令牌并验签，成功返回 payload，失败返回 null */
+function extractAuth(req: { headers: Record<string, unknown> }, secret: string) {
+  const raw = req.headers.authorization;
+  if (typeof raw !== 'string' || !raw.startsWith('Bearer ')) return null;
+  try {
+    return verifyAuthToken(raw.slice('Bearer '.length), secret);
+  } catch {
+    return null;
+  }
 }
 
 /** 推送 SSE 事件并保留完整状态（用于 done 事件回传） */
@@ -61,8 +74,14 @@ export async function streamAgent(state: AgentState, sse: SseWriter): Promise<vo
 /** 工厂：支持注入 ResourceStore 便于路由层单测（FakeStore） */
 export function createAgentPlugin(store: ResourceStore) {
   return async function agent(app: FastifyInstance): Promise<void> {
-    /** 对话入口：POST /api/v1/agent/chat { message } */
+    const authSecret = loadConfig().redirect.secret;
+
+    /** 对话入口：POST /api/v1/agent/chat { message }（需登录） */
     app.post<{ Body: { message?: string } }>('/api/v1/agent/chat', async (req, reply) => {
+      // 鉴权：未登录/令牌无效一律 401（W7 安全加固）
+      if (!extractAuth(req, authSecret)) {
+        return reply.code(401).send({ error: '未登录或令牌无效' });
+      }
       const message = req.body?.message?.trim();
       if (!message || message.length > 500) {
         return reply.code(400).send({ error: 'message 必填，长度 1-500' });

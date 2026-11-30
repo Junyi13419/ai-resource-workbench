@@ -54,6 +54,9 @@
 
 <script setup lang="ts">
 import { CLAIM_METHOD_LABEL, type ResourceItem } from '~/types/resource';
+import { useAuth } from '~/composables/useAuth';
+
+const { token, restore } = useAuth();
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -66,6 +69,10 @@ const messages = ref<ChatMessage[]>([]);
 const input = ref('');
 const streaming = ref(false);
 const degraded = ref(false);
+
+onMounted(() => {
+  restore();
+});
 
 /** 解析 SSE 文本流中的事件块 */
 function parseSseBlocks(raw: string): Array<{ event: string; data: Record<string, unknown> }> {
@@ -99,14 +106,22 @@ async function send() {
   messages.value.push(assistant);
 
   try {
+    // 令牌兜底：restore 异步未完成时直接读 localStorage
+    const authToken = token.value ?? (import.meta.client ? localStorage.getItem('arw_token') : null);
     const res = await fetch('/api/v1/agent/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
       body: JSON.stringify({ message: text }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: '请求失败' }));
       assistant.text = err.error ?? '请求失败';
+      if (res.status === 401) {
+        assistant.text = '请先登录后再使用智能体助手';
+      }
       return;
     }
     if (res.headers.get('X-Degrade') === 'tool-direct') {

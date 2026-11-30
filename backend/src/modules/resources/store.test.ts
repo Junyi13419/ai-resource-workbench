@@ -105,7 +105,7 @@ describe('ResourceStore PG 实现（查询构造）', () => {
     expect(items).toHaveLength(1);
     const sql = calls[0].text;
     expect(sql).toContain("r.status = 'published'");
-    expect(sql).toContain('to_tsquery');
+    expect(sql).toContain('plainto_tsquery');
     expect(calls[0].params[0]).toBe('免费额度');
   });
 

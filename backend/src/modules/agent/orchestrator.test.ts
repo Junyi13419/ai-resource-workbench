@@ -105,10 +105,13 @@ describe('runAgent 状态图执行（W5 智能体）', () => {
     expect(state.reply).toContain('找到 1 个相关资源');
   });
 
-  it('无结果时回复不编造资源（Prompt 约束）', async () => {
+  it('无结果时回复不编造资源（Prompt 约束，回显关键词）', async () => {
     const state = await runAgent(createFakeStore(), '搜索无结果的关键词');
     expect(state.toolResults[0].items).toEqual([]);
-    expect(state.reply).toContain('暂时没有找到符合条件的资源');
+    // 空结果如实告知，并回显用户关键词，不编造资源
+    expect(state.reply).toContain('暂时没有找到');
+    expect(state.reply).toContain('无结果');
+    expect(state.reply).not.toContain('找到 1 个相关资源');
   });
 
   it('领取意图带 id 走 get_claim_guide', async () => {

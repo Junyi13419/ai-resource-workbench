@@ -71,6 +71,21 @@ export interface ResourceStore {
   listPlatforms(): Promise<Array<{ id: number; name: string; kind: string }>>;
 }
 
+/**
+ * 搜索关键词分词：按标点/连接词/疑问词/查询动词切分，逐段做 ILIKE OR 匹配。
+ * 解决自然语言整句（如"生图相关的资源""免费且国内的资源"）无法子串命中的问题。
+ * 注意："兑换码"不切分（兑换 仅在不后接"码"时切），"搜索/查找"整体优先于单字。
+ */
+export function splitSearchSegments(keyword: string): string[] {
+  return keyword
+    .replace(/[，。！？、；：,.!?;:]/g, ' ')
+    .split(
+      /\s+|的|和|与|及|或|且|并|还|都|可以|有什么|什么|一个|一些|几个|所有|任何|类型|类|资源|怎么|在哪|哪里|输入|开通|领取|推荐|搜索|搜一下|搜|查找|查一下|查|找一下|找|相关|有没有|帮我|想|要|请|兑换(?!码)/g,
+    )
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 1);
+}
+
 /** PG 实现 */
 export function createPgResourceStore(q: { query: typeof query } = { query }): ResourceStore {
   return {
@@ -150,7 +165,27 @@ export function createPgResourceStore(q: { query: typeof query } = { query }): R
       return (res.rowCount ?? 0) > 0 ? res.rows[0] : null;
     },
 
+    /** 关键词搜索：标题/摘要匹配（分词 OR + 全文检索 + trigram 三级兜底） */
     async searchResources(keyword, limit) {
+      // 关键词分词：按空格/连接词/标点切分，逐段做 ILIKE OR 匹配，
+      // 解决自然语言整句（如"生图相关的资源"）无法子串命中的问题。
+      const segments = splitSearchSegments(keyword);
+      const segParams = segments.slice(0, 8);
+      const orClauses: string[] = [];
+      const params: unknown[] = [];
+      let idx = 1;
+      if (segParams.length > 0) {
+        segParams.forEach((seg, i) => {
+          const p = idx++;
+          orClauses.push(`(r.title ILIKE '%' || $${p} || '%' OR coalesce(r.quota_desc, '') ILIKE '%' || $${p} || '%')`);
+          params.push(seg);
+        });
+      }
+      const tsParam = idx++;
+      params.push(keyword.replace(/\s+/g, ' ').trim());
+      const limitParam = idx;
+      params.push(Math.min(Math.max(limit, 1), 50));
+
       const res = await q.query<ResourceRow>(
         `SELECT r.id, r.platform_id, p.name AS platform_name, r.activity_id, r.title, r.activity_title,
                 r.quota_desc, r.frequency_desc, r.region, r.claim_method, r.deadline_at, r.risk_note,
@@ -159,11 +194,12 @@ export function createPgResourceStore(q: { query: typeof query } = { query }): R
            FROM resource r
            LEFT JOIN platform p ON p.id = r.platform_id
           WHERE r.status = 'published'
-            AND (to_tsvector('simple', coalesce(r.title, '') || ' ' || coalesce(r.quota_desc, '')) @@ to_tsquery('simple', $1)
-                 OR r.title % $1)
+            AND (to_tsvector('simple', coalesce(r.title, '') || ' ' || coalesce(r.quota_desc, '')) @@ plainto_tsquery('simple', $${tsParam})
+                 OR r.title % $${tsParam}
+                 ${orClauses.length > 0 ? 'OR ' + orClauses.join(' OR ') : ''})
           ORDER BY r.last_seen_at DESC
-          LIMIT $2`,
-        [keyword.replace(/\s+/g, ' ').trim(), Math.min(Math.max(limit, 1), 50)],
+          LIMIT $${limitParam}`,
+        params,
       );
       return res.rows;
     },

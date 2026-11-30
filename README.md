@@ -138,6 +138,17 @@ npm -w frontend run dev  # 前端 :3002
 - [x] 单测 190 项全绿（26 个测试文件：screen 模块 7 项 + admin 模块 23 项 + 既有 160 项）
 - [x] **全量验证**：后端 typecheck ✅、前端生产构建 ✅（2.48MB）、真实 PG 冒烟——大屏 stats 五段聚合（9 指标/8 趋势点/4 平台/2 领取方式/5 标签）、days=40 返回 400；后台无令牌 401/错误令牌 401/正确令牌 200、审核流转（通过→已发布、重复审核 409、下架→上架、驳回带原因→rejected 状态守卫）、平台停用/启用、采集任务列表、导流审计；经前端代理端到端验证，页面 SSR 正常
 
+## W7 里程碑（验收与加固，已完成）
+
+- [x] **QA 功能验收**（`scripts/w7-qa-acceptance.mts`）：34 条 P0 用例覆盖账号转化/浏览筛选/详情领取/收藏订阅/导流/采集治理/大屏/后台/智能体，经前端代理端到端，34/34 全绿
+- [x] **安全测试**（`scripts/w7-security-test.mts`）：25 条用例覆盖越权/Token 篡改/重放/SQL 注入/XSS/admin 时序比对/未登录/伪造签名，25/25 全绿；**修复真实漏洞**：agent chat 接口补充 Bearer 鉴权守卫（未登录 401），单测同步补充 2 项鉴权用例
+- [x] **性能压测**（`scripts/w7-perf-test.mts`）：固定并发压测列表/搜索/标签云/大屏/后台/agent SSE，所有接口 P99 ≤ 404ms，远优于 ≤10s 门禁；RPS 最高 588
+- [x] **智能体评测**（`scripts/w7-agent-eval.mts`）：30 条标准问答（推荐/搜索/领取/兜底四类意图），**30/30 全绿——工具调用 100%、空结果合规 100%、关键词命中 100%、禁词合规 100%、幻觉率 0%**；期间修复两处真实缺陷：`searchResources` 自然语言整句分词（plainto_tsquery + 分词 ILIKE OR 三级匹配）、空结果回复回显关键词 + 卡片区域标签
+- [x] **CI/CD 全链路 + 可观测性**：CI 流水线（typecheck + 单测 + 双端构建 + 镜像）本地全链路验证通过；可观测性模块（`backend/src/common/observability.ts`）——结构化访问日志（单行 JSON：method/route/status/durationMs/ip）、onError 统一错误日志、内存指标聚合；`/api/v1/metrics` 指标快照端点；`/api/v1/health` 升级为进程 + 数据库连通性探活（db=down 返回 503）；单测 3 项全绿
+- [x] **备份/恢复与回滚演练**（`docs/rollback-playbook.md`）：PG 全量备份（pg_dump -Fc）+ 恢复到临时库演练通过（7 资源/15 平台数据完整）；前端构建产物快照与回滚切换演练通过（`scripts/w7-rollback-drill.sh`）
+- [x] 单测 195 项全绿（27 个测试文件，新增 observability 3 项 + agent 鉴权 2 项 + 搜索分词相关）
+- [x] **全量验证**：后端 typecheck ✅、全量单测 ✅、双端构建 ✅、真实 PG 端到端冒烟——health（db=ok）、列表/搜索、大屏 stats、后台未授权 503、agent 未登录 401、metrics 聚合，全部通过
+
 ## 排期
 
 W1 基线与地基 → W2 数据层+采集框架 → W3 采集兜底+资源服务 → W4 导流+用户转化+前端骨架 → W5 领取/订阅+智能体基础版 → W6 大屏+后台 → W7 验收加固 → W8 灰度上线。详见《AI资源聚合工作台-项目交付方案.md》第 6 章。

@@ -1,9 +1,10 @@
 import Fastify from 'fastify';
 import { loadConfig } from './config/index.js';
 import { registerModules } from './modules/index.js';
+import { registerObservability } from './common/observability.js';
 import { startScheduler, stopScheduler, type SchedulerHandle } from './modules/collection/scheduler.js';
 import { registerPlatformChains } from './modules/collection/adapters/register-platforms.js';
-import { closePool } from './db/pool.js';
+import { closePool, query } from './db/pool.js';
 
 /**
  * 服务启动器（W2：接入采集调度器与优雅退出；W3：注册一期 15 家平台采集链）
@@ -21,6 +22,9 @@ async function main() {
   // 一期 15 家真实平台采集链注册（W3）：显式注册链，自检与采集解析均可见
   const registered = registerPlatformChains();
   app.log.info({ platforms: registered }, '平台采集链注册完成');
+
+  // 平台采集链注册后：可观测性钩子（访问日志/错误日志/指标）
+  registerObservability(app);
 
   registerModules(app, config.admin.token);
 
