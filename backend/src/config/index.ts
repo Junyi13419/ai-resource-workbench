@@ -36,12 +36,17 @@ export interface RedirectConfig {
   /** 导流 Token 有效期（天） */
   tokenTtlDays: number;
 }
+export interface AdminConfig {
+  /** 后台管理令牌（env 注入，一期简化：X-Admin-Token 头比对） */
+  token: string;
+}
 export interface AppConfig {
   server: ServerConfig;
   database: DatabaseConfig;
   redis: RedisConfig;
   collect: CollectConfig;
   redirect: RedirectConfig;
+  admin: AdminConfig;
   logLevel: string;
 }
 
@@ -60,6 +65,9 @@ const DEFAULTS: AppConfig = {
     dailyLimit: 20,
     tokenTtlDays: 7,
   },
+  admin: {
+    token: '',
+  },
   logLevel: 'info',
 };
 
@@ -69,6 +77,7 @@ type RawFileConfig = Partial<{
   redis: Partial<RedisConfig>;
   collect: Partial<CollectConfig>;
   redirect: Partial<RedirectConfig>;
+  admin: Partial<AdminConfig>;
   logLevel: string;
 }>;
 
@@ -115,6 +124,9 @@ export function loadConfig(): AppConfig {
       tokenTtlDays: Number(
         env.REDIRECT_TOKEN_TTL_DAYS ?? fileCfg.redirect?.tokenTtlDays ?? DEFAULTS.redirect.tokenTtlDays,
       ),
+    },
+    admin: {
+      token: env.ADMIN_TOKEN ?? fileCfg.admin?.token ?? DEFAULTS.admin.token,
     },
     logLevel: env.LOG_LEVEL ?? fileCfg.logLevel ?? DEFAULTS.logLevel,
   };

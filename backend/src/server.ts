@@ -22,7 +22,7 @@ async function main() {
   const registered = registerPlatformChains();
   app.log.info({ platforms: registered }, '平台采集链注册完成');
 
-  registerModules(app);
+  registerModules(app, config.admin.token);
 
   // 采集调度器：服务启动即拉起，按配置间隔轮询到期任务
   const scheduler = startScheduler(app.log);

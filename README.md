@@ -125,6 +125,19 @@ npm -w frontend run dev  # 前端 :3002
 - [x] 单测 160 项全绿（22 个测试文件：user 模块领取/收藏/订阅 18 项 + agent 模块工具/编排/SSE 28 项 + 既有 114 项）
 - [x] **全量验证**：后端 typecheck ✅、前端生产构建 ✅、真实 PG 冒烟——领取首次/幂等/不存在 404、收藏增/幂等/列表/删、订阅增/幂等/列表/删/非法 400、智能体 SSE 推荐/无结果不编造/X-Degrade 降级、未登录 401、经前端代理端到端注册→领取→记录全链路
 
+## W6 里程碑（大屏 + 后台管理，已完成）
+
+- [x] **大屏统计接口**（screen 模块）：`GET /api/v1/screen/stats?days=7` 五段聚合——summary（resource/platform/claim/favorite/subscription/redirect 9 项核心指标）、trend（近 N 天资源/导流/领取按天趋势，generate_series + to_char 日期格式化）、platforms（published 资源平台分布）、claimMethods（领取方式分布）、tags（标签频次 Top）；days 收敛 1-30，非法 400
+- [x] **后台管理 API**（admin 模块，一期简化鉴权）：`X-Admin-Token` 头与 env `ADMIN_TOKEN` 比对（timingSafeEqual，未配置整体 503、错误令牌 401）
+  - 资源审核：`GET /admin/resources`（默认 pending_review，status=all 看全量，分页）、`POST /admin/resources/:id/approve`（pending_review→published，写 resource_status_log）、`POST /admin/resources/:id/reject`（→rejected 带原因）、`POST /admin/resources/:id/online|offline`（状态守卫，非法流转 409）
+  - 平台管理：`GET /admin/platforms`（全量含禁用）、`GET /admin/platforms/:id`、`POST /admin/platforms/:id/enable|disable`
+  - 采集任务：`GET /admin/collect/tasks`、`POST /admin/collect/tasks/:id/run`（复用采集器）
+  - 导流审计：`GET /admin/redirect/audit`
+- [x] **大屏前端页面**（screen.vue）：1920×1080 定尺缩放（`transform: scale(min(100vw/1920, 100vh/1080))`）适配任意分辨率；深蓝渐变背景；4 张核心指标卡（资源总量/平台数/领取数/导流数）；自绘 SVG 图表——趋势折线（三序列+网格+图例）、平台分布横向条形（Top 8）、领取方式环形图、标签云（字号随频次）；30s 轮询刷新，loading/error 态
+- [x] **后台前端页面**（admin.vue）：四 Tab——资源审核（状态筛选+分页+通过/驳回内联原因/上架/下架）、平台管理（全量列表+启用/停用）、采集任务（列表+立即采集执行态）、导流审计（时间/平台/目标/用户/IP/状态）；管理令牌 localStorage 存储；admin 接口独立封装 `adminApiGet/adminApiPost` 携带 `X-Admin-Token` 头（与用户体系 Authorization Bearer 分离）；SSR 环境 localStorage 用 `import.meta.client` 守卫
+- [x] 单测 190 项全绿（26 个测试文件：screen 模块 7 项 + admin 模块 23 项 + 既有 160 项）
+- [x] **全量验证**：后端 typecheck ✅、前端生产构建 ✅（2.48MB）、真实 PG 冒烟——大屏 stats 五段聚合（9 指标/8 趋势点/4 平台/2 领取方式/5 标签）、days=40 返回 400；后台无令牌 401/错误令牌 401/正确令牌 200、审核流转（通过→已发布、重复审核 409、下架→上架、驳回带原因→rejected 状态守卫）、平台停用/启用、采集任务列表、导流审计；经前端代理端到端验证，页面 SSR 正常
+
 ## 排期
 
 W1 基线与地基 → W2 数据层+采集框架 → W3 采集兜底+资源服务 → W4 导流+用户转化+前端骨架 → W5 领取/订阅+智能体基础版 → W6 大屏+后台 → W7 验收加固 → W8 灰度上线。详见《AI资源聚合工作台-项目交付方案.md》第 6 章。

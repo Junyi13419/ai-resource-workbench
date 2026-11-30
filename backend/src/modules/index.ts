@@ -5,9 +5,14 @@ import user from './user/index.js';
 import agent from './agent/index.js';
 import screen from './screen/index.js';
 import redirect from './redirect/index.js';
+import { createAdminPlugin } from './admin/index.js';
+import { createPgAdminStore } from './admin/store.js';
 
-/** 六大模块注册入口（模块化单体，接口聚合） */
-export function registerModules(app: FastifyInstance): void {
+/**
+ * 六大业务模块 + 后台管理模块注册入口（模块化单体，接口聚合）
+ * admin 模块需 adminToken（env ADMIN_TOKEN）鉴权，一期简化整体 503/401。
+ */
+export function registerModules(app: FastifyInstance, adminToken = ''): void {
   app.get('/api/v1/health', async () => ({ ok: true, time: new Date().toISOString() }));
 
   app.register(resources);
@@ -16,4 +21,5 @@ export function registerModules(app: FastifyInstance): void {
   app.register(agent);
   app.register(screen);
   app.register(redirect);
+  app.register(createAdminPlugin(createPgAdminStore(), adminToken));
 }
