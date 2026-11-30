@@ -350,11 +350,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
     </div>
   </div>
   <div class="nav-tabs" id="navTabs">
-    <div class="nav-tab active">首页</div>
-    <div class="nav-tab">资源工作台</div>
-    <div class="nav-tab">智能体</div>
+    <div class="nav-tab active" data-href="./demo.html#/">首页</div>
+    <div class="nav-tab" data-href="./demo.html#/resources">资源工作台</div>
+    <div class="nav-tab" data-href="./demo.html#/agent">智能体</div>
     <div class="nav-tab">数据大屏</div>
-    <div class="nav-tab">管理后台</div>
+    <div class="nav-tab" data-href="./demo.html#/admin">管理后台</div>
   </div>
 
   <!-- 主体三栏 -->
@@ -708,6 +708,19 @@ function fit(){
   stage.style.transform=`translate(-50%,-50%) scale(${scale})`;
 }
 addEventListener('resize',fit);fit();
+
+/* 顶部导航：绑定跳转；数据大屏留在本页 */
+document.querySelectorAll('.nav-tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    const href=t.dataset.href;
+    document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    if(href){location.href=href;return}
+    // 无跳转目标（数据大屏）：滚动回顶部并刷新一次
+    scrollTo({top:0,behavior:'smooth'});
+    fetchLive();
+  });
+});
 
 /* 启动：立即拉取 + 30s 轮询 */
 fetchLive();
