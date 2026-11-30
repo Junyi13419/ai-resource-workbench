@@ -167,7 +167,8 @@ npm -w frontend run dev  # 前端 :3002
 - **数据源**：从真实后端 API 拉取——`/api/v1/screen/stats`（PostgreSQL 预聚合）+ `/api/v1/resources`（资源明细），**30s 自动轮询**，顶部显示 `● 实时数据` 与更新时间戳
 - **全部板块实时驱动**：大数字卡、平台覆盖排行、收录动态表、8 宫格 KPI、底部 3 圆环卡、活跃用户、资源运营、领取方式分布、趋势折线（真实日期轴）——无写死数字
 - **本地访问**：生产实例 `http://127.0.0.1:3001/screen-live.html`（前端同源 `/api` 代理到后端 3000 → 本机 PG）
-- **公网临时访问**：`bash scripts/live-tunnel.sh` 启动 pinggy 隧道，打印公网 URL（免费版 60 分钟过期，浏览器首次访问点 "Enter site"）
+- **公网临时访问**：当前有效地址见 `docs/current-live-url.txt`；`bash scripts/live-tunnel.sh` 可手动启动 pinggy 隧道（免费版 60 分钟过期，浏览器首次访问点 "Enter site"）
+- **自愈守护**：`node scripts/screen-keepalive.mjs --interval 20` 常驻，自动巡检并拉起掉线的 PG / 后端 / 前端 / 隧道（隧道重连后自动回写新地址到 `docs/current-live-url.txt`）；`--status` 只读巡检
 
 > 架构说明：静态托管不提供数据库，公网"真·实时连本机 PG"只能通过隧道暴露本机应用实现；长期稳定公网实时服务需完整云化（后端+数据库上云）。详见 `docs/live-dashboard.md`。
 

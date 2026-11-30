@@ -58,6 +58,28 @@ https://xxxx-113-74-187-188.free.pinggy.net/screen-live.html
 - 浏览器首次访问会看到 pinggy 的 `Caution` 确认页，点 **Enter site** 即可（每个浏览器一次，之后直达）
 - 免费隧道 **60 分钟过期**，重新运行脚本会分配新 URL
 
+### 自愈守护（保持大屏长期在线）
+
+```bash
+node scripts/screen-keepalive.mjs --interval 20   # 常驻守护，每 20s 巡检
+node scripts/screen-keepalive.mjs --status        # 只读巡检，不拉起任何服务
+node scripts/screen-keepalive.mjs --once          # 单次巡检并自愈后退出
+```
+
+守护脚本负责四链路自愈，任一环节掉线自动拉起：
+
+| 环节 | 探测 | 自愈动作 |
+|---|---|---|
+| PG(5432) | TCP 连接 | 确认无存活 postgres 进程后清残留 pid，再 `pg_ctl start` |
+| 后端(3000) | `/api/v1/health` | 用 `dist/server.js` + 生产环境 detached 拉起 |
+| 前端(3001) | `/screen-live.html` | 用 `.output/server/index.mjs` detached 拉起 |
+| 公网隧道 | curl 探测 URL 文件地址 | 连续 3 轮（约 60s）不可达才重连，解析新域名回写 `docs/current-live-url.txt` |
+
+- 当前有效公网地址记录在 `docs/current-live-url.txt`，隧道重连后自动更新；访问前读该文件即可
+- 探测用 curl 而非 Node fetch（fetch 对 pinggy 偶发返回 0，会误触发重连）
+- 单实例锁 `.screen-keepalive.lock` 防止重复守护导致端口冲突
+- 巡检日志：`screen-keepalive.log`
+
 ## 四、架构约束与长期方案
 
 **为什么公网实时必须走隧道**：WorkBuddy 的站点发布是静态托管，不提供 PostgreSQL；云端运行时没有本机业务数据库。因此在"静态托管"的公网链接里，页面只能读到内置快照数据，无法直连本机 PG。当前唯一能让公网看到"真·实时连库"数据的方式，就是把本机完整应用（前端+后端+PG）通过隧道暴露到公网。
