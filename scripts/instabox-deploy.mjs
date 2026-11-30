@@ -9,7 +9,7 @@
  *   ARW_USER_TOTAL        注册用户数（screen API 不返回，默认 79）
  *   INSTABOX_MACHINE      机器名（默认 chen-clan）
  *   INSTABOX_REMOTE_DIR   远端目录（默认 /data/shenji-site）
- *   ARW_API_BASE          本机后端地址（默认 http://127.0.0.1:3000）
+ *   ARW_API_BASE          本机后端地址（默认 http://127.0.0.1:3300，3000 被本机夸克浏览器占用）
  *
  * 前置：本机后端 + PostgreSQL 正常运行；instabox CLI 已登录（~/.config/instabox/credentials.json）。
  * Windows/Git Bash 下需设置 MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' 避免路径转换。
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const MACHINE = process.env.INSTABOX_MACHINE || 'chen-clan';
 const REMOTE_DIR = process.env.INSTABOX_REMOTE_DIR || '/data/shenji-site';
-const API = (process.env.ARW_API_BASE || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const API = (process.env.ARW_API_BASE || 'http://127.0.0.1:3300').replace(/\/$/, '');
 const USER_TOTAL = Number(process.env.ARW_USER_TOTAL || 79);
 const TMP = join(ROOT, '.cloudtmp');
 const DEPLOY = join(ROOT, 'deploy-instabox');

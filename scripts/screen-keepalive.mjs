@@ -40,6 +40,10 @@ const PG_CTL = `${PG_BIN}/pg_ctl`;
 const PG_DATA = 'C:/Users/Administrator/Workbuddy/pg-portable/data';
 const PG_LOG = 'C:/Users/Administrator/Workbuddy/pg-portable/pg.log';
 
+// 后端端口：3000 被本机夸克浏览器占用，改用 3300（前端 BACKEND_ORIGIN 同步指向）
+const BACKEND_PORT = 3300;
+const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
+
 const argv = process.argv.slice(2);
 const once = argv.includes('--once');
 const statusOnly = argv.includes('--status');
@@ -148,16 +152,17 @@ function startPg() {
 function startBackend() {
   const env = loadProdEnv();
   env.NODE_ENV = 'production';
+  env.PORT = String(BACKEND_PORT);
   const pid = detached(process.execPath, [path.join(ROOT, 'backend', 'dist', 'server.js')], {
     cwd: path.join(ROOT, 'backend'), env,
   });
-  log(`  后端已拉起 pid=${pid}`);
+  log(`  后端已拉起 pid=${pid}（端口 ${BACKEND_PORT}）`);
 }
 
 function startFrontend() {
   const pid = detached(process.execPath, [path.join(ROOT, 'frontend', '.output', 'server', 'index.mjs')], {
     cwd: path.join(ROOT, 'frontend'),
-    env: { NITRO_PORT: '3001', BACKEND_ORIGIN: 'http://127.0.0.1:3000' },
+    env: { NITRO_PORT: '3001', BACKEND_ORIGIN: BACKEND_URL },
   });
   log(`  前端已拉起 pid=${pid}`);
 }
@@ -209,7 +214,7 @@ async function round() {
   }
 
   // 2. 后端
-  const health = await httpStatus('http://127.0.0.1:3000/api/v1/health');
+  const health = await httpStatus(`${BACKEND_URL}/api/v1/health`);
   report.backend = health === 200;
   if (!report.backend && !statusOnly) {
     log(`[后端] health=${health}，尝试拉起…`);
