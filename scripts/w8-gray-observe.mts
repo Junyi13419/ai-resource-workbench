@@ -20,6 +20,19 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const config = loadConfig();
+
+/** 统一错误描述：pg 连接中断等场景下 err.message 可能为空，必须兜底输出可诊断信息 */
+function describeError(err: unknown): string {
+  if (err instanceof Error) {
+    const base = err.message || (err as { code?: string }).code || err.name || 'unknown error';
+    return `${err.name}: ${base}${err.stack ? `\n${err.stack}` : ''}`;
+  }
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return String(err);
+  }
+}
 const METRICS_URL = `http://127.0.0.1:${config.server.port}/api/v1/metrics`;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, '..', 'docs', 'gray-observation');
@@ -220,7 +233,7 @@ async function main() {
     await runOnce();
     const timer = setInterval(() => {
       runOnce().catch((err) =>
-        console.error('[w8-gray-observe] 采集失败：', err instanceof Error ? err.message : err),
+        console.error('[w8-gray-observe] 采集失败：', describeError(err)),
       );
     }, watchMinutes * 60_000);
     process.on('SIGINT', () => { clearInterval(timer); process.exit(0); });
@@ -238,6 +251,6 @@ main()
     if (!process.argv.includes('--watch')) process.exit(0);
   })
   .catch((err) => {
-    console.error('[w8-gray-observe] 采集失败：', err instanceof Error ? err.message : err);
+    console.error('[w8-gray-observe] 采集失败：', describeError(err));
     process.exit(1);
   });
