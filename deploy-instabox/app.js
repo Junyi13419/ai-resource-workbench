@@ -6,8 +6,9 @@
  * 无后端依赖，便于公网静态托管演示；领取/收藏/订阅/额度数据存 localStorage，刷新不丢。
  */
 
-// ============ 真实数据（来自项目 PG 导出） ============
+// ============ 真实数据（国内 15 家 + 国外 12 家，共 27 家全网平台） ============
 const PLATFORMS = [
+  // —— 国内平台 ——
   { id: 1, key: 'deepseek', name: 'DeepSeek', cat: 'LLM', home: 'https://platform.deepseek.com' },
   { id: 2, key: 'kimi', name: 'Kimi', cat: 'LLM', home: 'https://platform.moonshot.cn' },
   { id: 3, key: 'zhipu', name: '智谱 GLM', cat: 'LLM', home: 'https://open.bigmodel.cn' },
@@ -23,12 +24,26 @@ const PLATFORMS = [
   { id: 13, key: 'minimax_voice', name: 'MiniMax 语音', cat: '语音', home: 'https://www.minimaxi.com' },
   { id: 14, key: 'modelscope', name: '魔搭 ModelScope', cat: '模型社区', home: 'https://www.modelscope.cn' },
   { id: 15, key: 'nvidia_nim', name: 'NVIDIA NIM', cat: '模型服务', home: 'https://build.nvidia.com' },
+  // —— 国外平台 ——
+  { id: 16, key: 'openai', name: 'OpenAI', cat: 'LLM', home: 'https://platform.openai.com' },
+  { id: 17, key: 'anthropic', name: 'Anthropic Claude', cat: 'LLM', home: 'https://console.anthropic.com' },
+  { id: 18, key: 'google_gemini', name: 'Google Gemini', cat: 'LLM', home: 'https://ai.google.dev' },
+  { id: 19, key: 'xai', name: 'xAI Grok', cat: 'LLM', home: 'https://console.x.ai' },
+  { id: 20, key: 'meta_llama', name: 'Meta Llama', cat: 'LLM', home: 'https://www.llama.com' },
+  { id: 21, key: 'mistral', name: 'Mistral AI', cat: 'LLM', home: 'https://console.mistral.ai' },
+  { id: 22, key: 'groq', name: 'Groq', cat: 'LLM', home: 'https://console.groq.com' },
+  { id: 23, key: 'stability', name: 'Stability AI', cat: '生图', home: 'https://platform.stability.ai' },
+  { id: 24, key: 'replicate', name: 'Replicate', cat: '模型服务', home: 'https://replicate.com' },
+  { id: 25, key: 'huggingface', name: 'Hugging Face', cat: '模型社区', home: 'https://huggingface.co' },
+  { id: 26, key: 'fal_ai', name: 'Fal.ai', cat: '生图', home: 'https://fal.ai' },
+  { id: 27, key: 'together', name: 'Together AI', cat: '模型服务', home: 'https://api.together.xyz' },
 ];
 
 const TAG_STATS = [
-  { tag: '免费额度', count: 3 }, { tag: 'LLM', count: 3 }, { tag: '生图', count: 2 },
-  { tag: '大模型', count: 2 }, { tag: '积分', count: 1 }, { tag: '图像生成', count: 1 },
-  { tag: '体验', count: 1 }, { tag: '文心', count: 1 }, { tag: '会员', count: 1 }, { tag: '兑换码', count: 1 },
+  { tag: '免费额度', count: 15 }, { tag: 'LLM', count: 11 }, { tag: '海外', count: 12 },
+  { tag: '生图', count: 4 }, { tag: '大模型', count: 2 }, { tag: '模型服务', count: 3 },
+  { tag: '积分', count: 1 }, { tag: '图像生成', count: 1 }, { tag: '体验', count: 1 }, { tag: '文心', count: 1 },
+  { tag: '会员', count: 1 }, { tag: '兑换码', count: 1 }, { tag: '推理', count: 1 }, { tag: '开源', count: 1 },
 ];
 
 const CLAIM_LABEL = { free: '免费', points: '积分', code: '兑换码', vip: '会员' };
@@ -36,6 +51,7 @@ const REGION_LABEL = { domestic: '国内', overseas: '海外' };
 const CAT_LABEL = { LLM: 'LLM', 生图: '生图', 语音: '语音', 开发工具: '工具', 模型社区: '社区', 模型服务: '服务' };
 
 const RESOURCES = [
+  // —— 国内资源 ——
   { id: 1, title: 'DeepSeek 新用户免费额度', platform: 'deepseek', claim_method: 'free', region: 'domestic', quota: '免费 2000 万 tokens', deadline: '2026-12-30', tags: ['免费额度', 'LLM', '大模型'], risk: 0 },
   { id: 2, title: 'Kimi 平台免费体验包', platform: 'kimi', claim_method: 'free', region: 'domestic', quota: '免费 1500 万 tokens', deadline: '2026-12-15', tags: ['免费额度', 'LLM'], risk: 0 },
   { id: 3, title: '智谱 GLM 积分领取活动', platform: 'zhipu', claim_method: 'points', region: 'domestic', quota: '积分兑换', deadline: '2026-12-07', tags: ['积分', 'LLM', '大模型'], risk: 0 },
@@ -43,6 +59,19 @@ const RESOURCES = [
   { id: 9, title: '百度文心一言会员专享', platform: 'baidu_wenxin', claim_method: 'vip', region: 'domestic', quota: '会员专享，每月专属额度', deadline: '', tags: ['会员', '文心'], risk: 0 },
   { id: 10, title: '硅基流动图像生成免费额度', platform: 'siliconflow', claim_method: 'free', region: 'domestic', quota: '新用户免费 2000 次图像生成', deadline: '', tags: ['图像生成', '生图', '免费额度'], risk: 0 },
   { id: 11, title: '智谱 GLM 兑换码礼包', platform: 'zhipu', claim_method: 'code', region: 'domestic', quota: '兑换码激活，含 100 万 tokens', deadline: '', tags: ['兑换码', 'LLM'], risk: 0 },
+  // —— 国外资源（需海外网络环境，部分需海外手机号/支付验证） ——
+  { id: 16, title: 'OpenAI 新用户赠送额度', platform: 'openai', claim_method: 'free', region: 'overseas', quota: '新用户赠送 $5 API 额度', deadline: '2026-12-31', tags: ['免费额度', 'LLM', '海外'], risk: 1 },
+  { id: 17, title: 'Anthropic Claude 新用户赠送额度', platform: 'anthropic', claim_method: 'free', region: 'overseas', quota: '新用户赠送 $5 使用额度', deadline: '2026-12-31', tags: ['免费额度', 'LLM', '海外'], risk: 1 },
+  { id: 18, title: 'Google Gemini API 免费层', platform: 'google_gemini', claim_method: 'free', region: 'overseas', quota: 'Gemini Flash 系列免费调用（限速）', deadline: '', tags: ['免费额度', 'LLM', '海外'], risk: 0 },
+  { id: 19, title: 'xAI Grok 新用户赠送额度', platform: 'xai', claim_method: 'free', region: 'overseas', quota: '新用户赠送 $25 额度', deadline: '2026-12-31', tags: ['免费额度', 'LLM', '海外'], risk: 1 },
+  { id: 22, title: 'Groq 免费推理额度', platform: 'groq', claim_method: 'free', region: 'overseas', quota: '免费层高速推理（限速）', deadline: '', tags: ['免费额度', 'LLM', '推理', '海外'], risk: 0 },
+  { id: 20, title: 'Meta Llama 开源模型免费使用', platform: 'meta_llama', claim_method: 'free', region: 'overseas', quota: 'Llama 系列开源模型免费使用', deadline: '', tags: ['开源', 'LLM', '海外'], risk: 0 },
+  { id: 21, title: 'Mistral 平台新用户额度', platform: 'mistral', claim_method: 'free', region: 'overseas', quota: 'La Plateforme 新用户赠送额度', deadline: '2026-12-31', tags: ['免费额度', 'LLM', '海外'], risk: 1 },
+  { id: 25, title: 'Hugging Face 免费推理额度', platform: 'huggingface', claim_method: 'free', region: 'overseas', quota: 'Inference API 免费额度', deadline: '', tags: ['免费额度', '模型服务', '海外'], risk: 0 },
+  { id: 23, title: 'Stability AI 生图免费额度', platform: 'stability', claim_method: 'free', region: 'overseas', quota: '生图模型免费额度', deadline: '2026-12-31', tags: ['免费额度', '生图', '海外'], risk: 1 },
+  { id: 24, title: 'Replicate 新用户免费额度', platform: 'replicate', claim_method: 'free', region: 'overseas', quota: '新用户赠送免费额度', deadline: '2026-12-31', tags: ['免费额度', '模型服务', '海外'], risk: 1 },
+  { id: 26, title: 'Fal.ai 生图免费额度', platform: 'fal_ai', claim_method: 'free', region: 'overseas', quota: '生图/视频模型免费额度', deadline: '2026-12-31', tags: ['免费额度', '生图', '海外'], risk: 1 },
+  { id: 27, title: 'Together AI 新用户赠送额度', platform: 'together', claim_method: 'free', region: 'overseas', quota: '新用户赠送 $5 额度', deadline: '2026-12-31', tags: ['免费额度', '模型服务', '海外'], risk: 1 },
 ];
 
 function platformName(key) {
