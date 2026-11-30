@@ -172,6 +172,15 @@ npm -w frontend run dev  # 前端 :3002
 
 > 架构说明：静态托管不提供数据库，公网"真·实时连本机 PG"只能通过隧道暴露本机应用实现；长期稳定公网实时服务需完整云化（后端+数据库上云）。详见 `docs/live-dashboard.md`。
 
+### 固定域名云端实时大屏（推荐，已上线）
+
+本地图方案更进一步——数据上云、固定域名、不依赖本机：
+
+- **访问**：<https://ai-resource-workbench.app.workbuddy.host/?sharecode=YKVGS7A2PC>（固定域名，不过期，打开即云端实时大屏）
+- **架构**：静态站 + WorkBuddy Cloud SDK 直读云数据库（`screen_snapshot` / `screen_resource` 两表，公开只读），30s 轮询，无本机依赖
+- **数据同步**：本机数据变化后运行 `NODE_OPTIONS= ARW_USER_TOTAL=79 node scripts/cloud-sync.mjs` 生成 UPSERT SQL，经会话管理通道执行写回云端；详见 `docs/cloud-live-dashboard.md`
+- 原静态演示站归档为 `demo-site/index-demo.html`；云端大屏源码 `demo-site/screen-cloud.html`
+
 ## 排期
 
 W1 基线与地基 → W2 数据层+采集框架 → W3 采集兜底+资源服务 → W4 导流+用户转化+前端骨架 → W5 领取/订阅+智能体基础版 → W6 大屏+后台 → W7 验收加固 → W8 灰度上线。详见《AI资源聚合工作台-项目交付方案.md》第 6 章。**W1-W8 八周排期全部完成**。
