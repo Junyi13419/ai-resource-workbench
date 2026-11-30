@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 资源聚合工作台 · 运营数据大屏</title>
+<style>
+:root{
+  --bg0:#050b18; --bg1:#0a1630; --panel:rgba(13,32,64,.62);
+  --line:rgba(70,140,225,.28); --line-hi:rgba(90,180,255,.55);
+  --cyan:#39c2ff; --blue:#4da3ff; --green:#36d399; --orange:#f6ad55; --purple:#a78bfa;
+  --text:#dcecff; --sub:#7fa3d6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#02060f;overflow:hidden;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+#viewport{position:absolute;inset:0;display:grid;place-items:center}
+.stage{
+  width:1920px;height:1080px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 42%,rgba(24,72,140,.35) 0%,transparent 70%),
+    radial-gradient(circle at 50% 0%,#0d2247 0%,var(--bg0) 62%);
+  color:var(--text);
+}
+/* 背景网格与光点 */
+.grid-bg{position:absolute;inset:0;opacity:.35;
+  background-image:linear-gradient(rgba(70,140,225,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(70,140,225,.08) 1px,transparent 1px);
+  background-size:60px 60px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%)}
+.scan{position:absolute;left:0;right:0;height:180px;top:-180px;
+  background:linear-gradient(180deg,transparent,rgba(60,180,255,.06),transparent);animation:scan 9s linear infinite}
+@keyframes scan{to{top:1080px}}
+
+/* 顶栏 */
+.head{position:absolute;top:0;left:0;right:0;height:92px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,rgba(10,26,54,.95),transparent)}
+.head::after{content:"";position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:760px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 14px var(--cyan)}
+.head h1{font-size:34px;letter-spacing:6px;font-weight:700;
+  background:linear-gradient(180deg,#fff,#7fc8ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 24px rgba(60,170,255,.4)}
+.head .en{position:absolute;top:60px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:5px;color:var(--sub)}
+.head-left,.head-right{position:absolute;top:34px;font-size:13px;color:var(--sub)}
+.head-left{left:36px}.head-right{right:36px;text-align:right}
+.head-right b{color:var(--cyan);font-size:16px;font-weight:600}
+
+/* 三栏 */
+.cols{position:absolute;top:104px;left:24px;right:24px;bottom:24px;display:grid;
+  grid-template-columns:450px 1fr 450px;gap:18px}
+.col{display:flex;flex-direction:column;gap:16px;min-height:0}
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:14px 16px;backdrop-filter:blur(3px);box-shadow:inset 0 0 30px rgba(20,70,140,.12),0 0 18px rgba(10,40,90,.25);
+  display:flex;flex-direction:column;min-height:0}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;border-color:var(--cyan);opacity:.75}
+.panel::before{top:-1px;left:-1px;border-top:2px solid;border-left:2px solid}
+.panel::after{bottom:-1px;right:-1px;border-bottom:2px solid;border-right:2px solid}
+.ptitle{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:600;color:#eaf4ff;margin-bottom:12px;flex:0 0 auto}
+.ptitle::before{content:"";width:4px;height:15px;background:linear-gradient(180deg,var(--cyan),var(--blue));border-radius:2px;box-shadow:0 0 8px var(--cyan)}
+.ptitle .tag{margin-left:auto;font-size:11px;color:var(--sub);font-weight:400}
+.body{flex:1;min-height:0;overflow:hidden}
+svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{position:relative;background:linear-gradient(145deg,rgba(20,52,100,.7),rgba(10,28,58,.5));
+  border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-20px;bottom:-20px;width:70px;height:70px;border-radius:50%;
+  background:radial-gradient(circle,var(--kc,var(--cyan)),transparent 70%);opacity:.12}
+.kpi .v{font-size:34px;font-weight:700;color:var(--kc,var(--cyan));line-height:1;text-shadow:0 0 18px rgba(60,180,255,.35)}
+.kpi .l{font-size:13px;color:var(--sub);margin-top:8px}
+.kpi .s{font-size:11px;color:#5f83b5;margin-top:3px}
+
+/* 列表 */
+.rows{display:flex;flex-direction:column;gap:8px;height:100%;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 10px;border-radius:5px;
+  background:rgba(30,70,130,.18);border:1px solid rgba(70,140,225,.12)}
+.row .rank{width:22px;height:22px;border-radius:4px;background:rgba(70,140,225,.22);color:var(--cyan);
+  display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.row .rank.top{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#04122a}
+.row .nm{flex:1;color:#d7e8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .val{color:var(--green);font-weight:600;font-size:14px}
+.bar-mini{height:5px;border-radius:3px;background:rgba(70,140,225,.15);overflow:hidden;margin-top:5px}
+.bar-mini i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--cyan));box-shadow:0 0 8px var(--cyan)}
+.list-item{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px dashed rgba(70,140,225,.14)}
+.list-item:last-child{border-bottom:none}
+.list-item .lv{color:var(--orange);font-weight:600}
+
+/* 主视觉 */
+.center{position:relative;display:flex;flex-direction:column;gap:16px;min-height:0}
+.hero-panel{position:relative;flex:1;min-height:0;border:1px solid rgba(70,140,225,.18);border-radius:10px;
+  background:radial-gradient(ellipse 55% 60% at 50% 50%,rgba(20,80,160,.22),transparent 72%);overflow:hidden}
+.hero-caption{position:absolute;top:18px;left:50%;transform:translateX(-50%);text-align:center;z-index:2}
+.hero-caption .t{font-size:17px;letter-spacing:3px;color:#eaf4ff;font-weight:600}
+.hero-caption .st{font-size:11px;color:var(--sub);letter-spacing:2px;margin-top:5px}
+.globe-wrap{position:absolute;inset:0;display:grid;place-items:center}
+.node-label{position:absolute;font-size:12px;color:#bcd9ff;padding:5px 11px;border:1px solid rgba(90,180,255,.35);
+  border-radius:20px;background:rgba(10,30,60,.75);white-space:nowrap;box-shadow:0 0 14px rgba(40,120,220,.2)}
+.node-label b{color:var(--cyan);margin-right:5px}
+.orbit-dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinR{to{transform:rotate(-360deg)}}
+.rot{transform-origin:50% 50%;animation:spin 26s linear infinite}
+.rot-r{transform-origin:50% 50%;animation:spinR 34s linear infinite}
+.hero-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;flex:0 0 auto}
+.hero-stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 8px;text-align:center}
+.hero-stat .v{font-size:28px;font-weight:700;color:var(--cyan);text-shadow:0 0 16px rgba(60,180,255,.4)}
+.hero-stat .l{font-size:12px;color:var(--sub);margin-top:5px}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--sub)}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.axis-label{fill:var(--sub);font-size:11px}
+.grid-line{stroke:rgba(70,140,225,.12);stroke-width:1}
+.timeline{display:flex;flex-direction:column;gap:10px;height:100%;justify-content:center}
+.tl-row{display:grid;grid-template-columns:76px 1fr 44px;gap:10px;align-items:center;font-size:12px}
+.tl-row .nm{color:var(--sub)}
+.tl-bar{height:10px;border-radius:5px;background:rgba(70,140,225,.14);overflow:hidden}
+.tl-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--blue),var(--cyan));box-shadow:0 0 8px rgba(57,194,255,.5)}
+.tl-row .val{text-align:right;color:var(--text);font-weight:600}
+.footer-note{position:absolute;bottom:6px;right:30px;font-size:11px;color:#3d5a80;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="viewport">
+<div class="stage">
+  <div class="grid-bg"></div><div class="scan"></div>
+  <header class="head">
+    <h1>AI 资源聚合工作台 · 运营数据大屏</h1>
+    <div class="en">AI RESOURCE AGGREGATION WORKBENCH · OPERATION SCREEN</div>
+    <div class="head-left">数据口径：演示样例（真实种子数据导出）</div>
+    <div class="head-right"><b id="clock">--:--:--</b><br><span id="date">----</span></div>
+  </header>
+
+  <div class="cols">
+    <!-- 左业务区 -->
+    <div class="col">
+      <div class="kpis">
+        <div class="kpi" style="--kc:#39c2ff"><div class="v">15</div><div class="l">接入平台</div><div class="s">覆盖 6 大类别</div></div>
+        <div class="kpi" style="--kc:#36d399"><div class="v">7</div><div class="l">已收录资源</div><div class="s">全部已发布</div></div>
+        <div class="kpi" style="--kc:#f6ad55"><div class="v">10</div><div class="l">资源标签</div><div class="s">多维检索</div></div>
+        <div class="kpi" style="--kc:#a78bfa"><div class="v">100%</div><div class="l">健康检查</div><div class="s">服务运行正常</div></div>
+      </div>
+
+      <div class="panel" style="flex:1.05">
+        <div class="ptitle">平台资源覆盖 <span class="tag">TOP 8</span></div>
+        <div class="body"><div class="rows" id="platformRows"></div></div>
+      </div>
+
+      <div class="panel" style="flex:.9">
+        <div class="ptitle">领取方式分布 <span class="tag">占比</span></div>
+        <div class="body"><div id="claimBars"></div></div>
+      </div>
+    </div>
+
+    <!-- 中主视觉 -->
+    <div class="center">
+      <div class="hero-panel">
+        <div class="hero-caption"><div class="t">核 心 视 觉 · 综 合 态 势</div><div class="st">RESOURCE ECOSYSTEM OVERVIEW</div></div>
+        <div class="globe-wrap">
+          <svg viewBox="0 0 900 640" style="position:absolute;inset:0">
+            <defs>
+              <radialGradient id="gGlow"><stop offset="0%" stop-color="#1e6fd9" stop-opacity=".55"/><stop offset="70%" stop-color="#0d3a78" stop-opacity=".12"/><stop offset="100%" stop-color="transparent"/></radialGradient>
+              <linearGradient id="gOrbit" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#39c2ff" stop-opacity="0"/><stop offset="50%" stop-color="#39c2ff" stop-opacity=".9"/><stop offset="100%" stop-color="#39c2ff" stop-opacity="0"/></linearGradient>
+              <radialGradient id="gEarth" cx="40%" cy="35%"><stop offset="0%" stop-color="#4aa8ff"/><stop offset="55%" stop-color="#1b5fb8"/><stop offset="100%" stop-color="#0a2a5e"/></radialGradient>
+              <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+            </defs>
+            <circle cx="450" cy="330" r="240" fill="url(#gGlow)"/>
+            <!-- 外光环 -->
+            <g class="rot"><ellipse cx="450" cy="330" rx="330" ry="112" fill="none" stroke="url(#gOrbit)" stroke-width="2" transform="rotate(-18 450 330)"/>
+              <circle cx="778" cy="236" r="5" fill="#39c2ff"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle></g>
+            <g class="rot-r"><ellipse cx="450" cy="330" rx="300" ry="95" fill="none" stroke="url(#gOrbit)" stroke-width="1.5" transform="rotate(28 450 330)"/>
+              <circle cx="160" cy="430" r="4" fill="#36d399"><animate attributeName="opacity" values="1;.3;1" dur="2.6s" repeatCount="indefinite"/></circle></g>
+            <ellipse cx="450" cy="330" rx="255" ry="255" fill="none" stroke="rgba(90,180,255,.18)" stroke-width="1" stroke-dasharray="5 7"/>
+            <!-- 地球 -->
+            <circle cx="450" cy="330" r="120" fill="url(#gEarth)"/>
+            <g stroke="rgba(180,225,255,.35)" fill="none" stroke-width="1">
+              <ellipse cx="450" cy="330" rx="120" ry="42"/>
+              <ellipse cx="450" cy="330" rx="120" ry="82"/>
+              <ellipse cx="450" cy="330" rx="42" ry="120"/>
+              <ellipse cx="450" cy="330" rx="82" ry="120"/>
+              <line x1="330" y1="330" x2="570" y2="330"/>
+              <line x1="450" y1="210" x2="450" y2="450"/>
+            </g>
+            <!-- 简化大陆板块 -->
+            <g fill="rgba(80,200,255,.32)" stroke="rgba(120,220,255,.5)" stroke-width="1">
+              <path d="M418 258 q18 -14 40 -6 q10 12 -4 22 q-16 4 -22 18 q-14 8 -20 -8 z"/>
+              <path d="M400 320 q22 -10 34 6 q6 18 -10 34 q-18 6 -24 -14 z"/>
+              <path d="M470 300 q26 -8 42 12 q-4 22 -24 26 q-22 -8 -18 -38 z"/>
+              <path d="M456 372 q18 -6 26 10 q-8 18 -26 12 z"/>
+            </g>
+            <circle cx="450" cy="330" r="120" fill="none" stroke="rgba(120,210,255,.65)" stroke-width="2"/>
+            <circle cx="450" cy="330" r="132" fill="none" stroke="rgba(60,160,255,.25)" stroke-width="1" filter="url(#blur)"/>
+          </svg>
+          <!-- 节点标签 -->
+          <div class="node-label" style="top:16%;left:8%"><b>◈</b>LLM 大模型</div>
+          <div class="node-label" style="top:14%;right:7%"><b>✦</b>生图 / 图像</div>
+          <div class="node-label" style="bottom:20%;left:5%"><b>♫</b>语音合成</div>
+          <div class="node-label" style="bottom:18%;right:6%"><b>◇</b>3D 资源</div>
+          <div class="node-label" style="top:48%;left:2%"><b>▣</b>平台聚合</div>
+          <div class="node-label" style="top:48%;right:2%"><b>↗</b>导流跳转</div>
+          <div class="orbit-dot" style="top:30%;left:22%"></div>
+          <div class="orbit-dot" style="bottom:28%;right:24%"></div>
+        </div>
+      </div>
+      <div class="hero-bottom">
+        <div class="hero-stat"><div class="v">15</div><div class="l">平台节点</div></div>
+        <div class="hero-stat"><div class="v">7</div><div class="l">资源总量</div></div>
+        <div class="hero-stat"><div class="v">4</div><div class="l">领取方式</div></div>
+        <div class="hero-stat"><div class="v">6</div><div class="l">资源类别</div></div>
+      </div>
+    </div>
+
+    <!-- 右业务区 -->
+    <div class="col">
+      <div class="panel" style="flex:1.05">
+        <div class="ptitle">近 7 日收录趋势 <span class="tag">资源 / 平台</span></div>
+        <div class="body" id="trendChart"></div>
+        <div class="legend" id="trendLegend"></div>
+      </div>
+      <div class="panel" style="flex:.95">
+        <div class="ptitle">领取方式占比 <span class="tag">环形</span></div>
+        <div class="body" style="display:flex;align-items:center;gap:14px">
+          <div style="flex:0 0 170px" id="claimDonut"></div>
+          <div class="legend" id="claimLegend" style="flex-direction:column;gap:10px"></div>
+        </div>
+      </div>
+      <div class="panel" style="flex:.85">
+        <div class="ptitle">热门标签 <span class="tag">TOP 6</span></div>
+        <div class="body"><div class="timeline" id="tagBars"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note">AI RESOURCE AGGREGATION WORKBENCH · DATA SCREEN · 1920 × 1080</div>
+</div>
+</div>
+
+<script>
+// ===== 真实数据 =====
+const CLAIM=[['free','免费',4,'#39c2ff'],['points','积分',1,'#36d399'],['vip','会员',1,'#a78bfa'],['code','兑换码',1,'#f6ad55']];
+const TAGS=[['免费额度',3],['LLM',3],['生图',2],['大模型',2],['积分',1],['图像生成',1]];
+const PLATFORMS=[['DeepSeek',1],['Kimi',1],['智谱 GLM',2],['百度文心一言',2],['硅基流动',1],['Midjourney',1],['阿里千帆',0],['MiniMax',0]];
+
+// 时钟
+function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-CN',{hour12:false});document.getElementById('date').textContent=d.toLocaleDateString('zh-CN')}
+tick();setInterval(tick,1000);
+
+// 左：平台覆盖
+const maxPf=Math.max(...PLATFORMS.map(p=>p[1]),1);
+document.getElementById('platformRows').innerHTML=PLATFORMS.map((p,i)=>`
+ <div class="row"><span class="rank ${i<3?'top':''}">${i+1}</span><span class="nm">${p[0]}<div class="bar-mini"><i style="width:${p[1]/maxPf*100}%"></i></div></span><span class="val">${p[1]}</span></div>`).join('');
+
+// 左：领取方式条
+document.getElementById('claimBars').innerHTML=`<div class="timeline">`+CLAIM.map(c=>`
+ <div class="tl-row"><span class="nm">${c[1]}</span><div class="tl-bar"><i style="width:${c[2]/7*100}%;background:linear-gradient(90deg,${c[3]}88,${c[3]})"></i></div><span class="val">${c[2]}</span></div>`).join('')+`</div>`;
+
+// 右：趋势折线图（SVG）
+(function(){
+ const W=420,H=210,pad=30;
+ const series=[{name:'资源收录',color:'#39c2ff',data:[2,3,3,4,5,6,7]},{name:'平台接入',color:'#36d399',data:[8,9,10,12,13,14,15]}];
+ let grid='';for(let i=0;i<=4;i++){const y=pad+(H-pad*2)*i/4;grid+=`<line class="grid-line" x1="${pad}" y1="${y}" x2="${W-10}" y2="${y}"/><text class="axis-label" x="6" y="${y+4}">${15-i*4}</text>`}
+ const days=['周一','周二','周三','周四','周五','周六','周日'];
+ days.forEach((d,i)=>{const x=pad+(W-pad-10)*i/6;grid+=`<text class="axis-label" x="${x-14}" y="${H-8}">${d}</text>`});
+ let paths='';
+ series.forEach(s=>{
+   const pts=s.data.map((v,i)=>[pad+(W-pad-10)*i/6,pad+(H-pad*2)*(1-v/15)]);
+   const line=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ');
+   const area=line+` L${pts[6][0]} ${H-pad} L${pts[0][0]} ${H-pad} Z`;
+   paths+=`<path d="${area}" fill="${s.color}" opacity=".08"/><path d="${line}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
+   pts.forEach(p=>paths+=`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${s.color}"/>`);
+ });
+ document.getElementById('trendChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${grid}${paths}</svg>`;
+ document.getElementById('trendLegend').innerHTML=series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join('');
+})();
+
+// 右：环形图
+(function(){
+ let acc=0;const R=62,C=85,circ=2*Math.PI*R;
+ const slices=CLAIM.map(c=>{const frac=c[2]/7;const seg=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${c[3]}" stroke-width="20" stroke-dasharray="${frac*circ} ${circ}" stroke-dashoffset="${-acc*circ}" transform="rotate(-90 ${C} ${C})"/>`;acc+=frac;return seg}).join('');
+ document.getElementById('claimDonut').innerHTML=`<svg viewBox="0 0 170 170">${slices}<text x="85" y="82" text-anchor="middle" fill="#dcecff" font-size="26" font-weight="700">7</text><text x="85" y="102" text-anchor="middle" fill="#7fa3d6" font-size="11">资源总数</text></svg>`;
+ document.getElementById('claimLegend').innerHTML=CLAIM.map(c=>`<span><i style="background:${c[3]}"></i>${c[1]} · ${c[2]} 条</span>`).join('');
+})();
+
+// 右：热门标签
+document.getElementById('tagBars').innerHTML=TAGS.map(t=>`
+ <div class="tl-row"><span class="nm">${t[0]}</span><div class="tl-bar"><i style="width:${t[1]/3*100}%"></i></div><span class="val">${t[1]}</span></div>`).join('');
+
+// 1920×1080 定尺缩放适配窗口
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);const st=document.querySelector('.stage');st.style.transform=`scale(${s})`;st.style.transformOrigin='center center'}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>
