@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 资源聚合工作台 · 智慧运营管理系统</title>
+<style>
+:root{
+  --bg:#030912; --bg2:#061224; --panel:#071a30; --panel2:#0a2440;
+  --cyan:#00e5ff; --blue:#2f8fff; --deepblue:#1a5fb4; --orange:#ff9d2e;
+  --yellow:#ffd24a; --green:#00e6a0; --red:#ff5b6e; --text:#d6e9ff; --sub:#7fa8d0;
+  --line:#1c4c7d; --line2:#0e3358;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;color:var(--text)}
+#viewport{position:fixed;inset:0;overflow:hidden;
+  background:radial-gradient(ellipse 80% 65% at 50% 42%,#0a2244 0%,#051228 48%,#02060f 100%)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;
+  transform-origin:center center;overflow:hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 55%,rgba(0,120,220,.16),transparent 70%),
+    linear-gradient(rgba(20,70,130,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(20,70,130,.06) 1px,transparent 1px),
+    radial-gradient(ellipse 90% 80% at 50% 0%,#08214a 0%,#041024 45%,#020813 100%);
+  background-size:auto,44px 44px,44px 44px,auto}
+#stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 60% at 50% 45%,transparent 55%,rgba(0,0,0,.45) 100%)}
+
+/* ============ 顶部标题栏 ============ */
+.header{position:absolute;left:0;top:0;width:1920px;height:76px;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;padding:0 26px;
+  background:linear-gradient(180deg,rgba(6,26,56,.96),rgba(4,16,36,.72));
+  border-bottom:1px solid rgba(0,180,255,.25)}
+.header::after{content:"";position:absolute;left:0;bottom:-2px;width:100%;height:3px;
+  background:linear-gradient(90deg,transparent,rgba(0,200,255,.6) 20%,rgba(0,229,255,.9) 50%,rgba(0,200,255,.6) 80%,transparent)}
+.h-side{width:430px;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--sub)}
+.h-side.right{justify-content:flex-end;text-align:right}
+.h-side.right .clock{font-family:Consolas,monospace;font-size:17px;color:#eaf6ff;letter-spacing:.5px}
+.h-side.right .date{font-size:14px;color:var(--sub)}
+.weather-dot{width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ffe98a,#ff9d2e);box-shadow:0 0 12px #ff9d2e}
+.h-center{position:absolute;left:50%;top:0;transform:translateX(-50%);
+  display:flex;align-items:center;flex-direction:column;justify-content:center;height:76px}
+.h-title{display:flex;align-items:center;gap:16px;
+  font-size:31px;font-weight:800;letter-spacing:3px;white-space:nowrap;
+  background:linear-gradient(180deg,#fff 10%,#8fdcff 55%,#2f8fff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 10px rgba(0,180,255,.7))}
+.h-title .logo{width:34px;height:34px;position:relative;flex:none}
+.h-title .logo::before,.h-title .logo::after{content:"";position:absolute;inset:4px;
+  border:3px solid var(--cyan);border-radius:8px;transform:rotate(45deg);
+  box-shadow:0 0 12px var(--cyan)}
+.h-title .logo::after{width:12px;height:12px;inset:11px;border-width:3px;border-color:var(--yellow);box-shadow:0 0 10px var(--yellow)}
+.hex{width:56px;height:22px;background:linear-gradient(90deg,rgba(0,180,255,.15),rgba(0,180,255,.45));
+  clip-path:polygon(12% 0,100% 0,88% 100%,0 100%)}
+.hex.r{transform:scaleX(-1)}
+.h-title-row{display:flex;align-items:center;gap:14px}
+/* 导航 tab */
+.nav-tabs{position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:21;
+  display:flex;gap:8px}
+.nav-tab{position:relative;min-width:118px;padding:7px 18px;text-align:center;font-size:15px;
+  color:#9dc4e8;cursor:pointer;letter-spacing:1px;
+  background:linear-gradient(180deg,rgba(8,32,64,.92),rgba(5,20,42,.92));
+  border:1px solid rgba(0,150,220,.35);
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transition:.3s}
+.nav-tab:hover{color:#fff;border-color:var(--cyan);background:linear-gradient(180deg,rgba(10,52,96,.95),rgba(6,28,58,.95))}
+.nav-tab.active{color:#fff;font-weight:700;
+  background:linear-gradient(180deg,rgba(255,180,60,.28),rgba(200,110,20,.18));
+  border-color:var(--orange);text-shadow:0 0 8px var(--orange)}
+.nav-tab.active::after{content:"";position:absolute;left:20%;right:20%;bottom:2px;height:2px;
+  background:var(--orange);box-shadow:0 0 8px var(--orange)}
+
+/* ============ 主体三栏 ============ */
+.main{position:absolute;left:12px;right:12px;top:118px;bottom:12px;
+  display:grid;grid-template-columns:464px 1fr 464px;gap:12px}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.panel{position:relative;flex:none;
+  background:linear-gradient(160deg,rgba(8,30,58,.92),rgba(5,20,42,.9));
+  border:1px solid rgba(28,100,170,.5);
+  box-shadow:inset 0 0 24px rgba(0,90,180,.12),0 0 0 1px rgba(0,0,0,.2)}
+.panel::before,.panel::after{content:"";position:absolute;width:16px;height:16px;pointer-events:none}
+.panel::before{left:-1px;top:-1px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.panel::after{right:-1px;bottom:-1px;border-right:2px solid var(--cyan);border-bottom:2px solid var(--cyan)}
+.p-hd{height:38px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 12px;background:linear-gradient(90deg,rgba(16,64,116,.7),rgba(10,40,78,.25));
+  border-bottom:1px solid rgba(0,150,220,.28)}
+.p-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:#eaf6ff;letter-spacing:1px}
+.p-title .arrow{color:var(--cyan);font-size:19px;text-shadow:0 0 8px var(--cyan);line-height:1}
+.p-title .bar{width:3px;height:16px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.p-bd{padding:12px}
+.switch{display:flex;gap:5px}
+.sw{padding:3px 11px;font-size:12px;color:#a8c8e8;cursor:pointer;
+  background:rgba(10,40,74,.8);border:1px solid rgba(0,140,210,.4);border-radius:2px;transition:.3s}
+.sw.on{color:#fff;background:linear-gradient(180deg,#ffb43a,#e88518);border-color:#ffb43a;
+  box-shadow:0 0 10px rgba(255,160,40,.6)}
+.sw:hover{color:#fff;border-color:var(--cyan)}
+
+/* --- 左栏 数据卡 --- */
+.p-stat{height:246px}
+.big-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.big-card{position:relative;height:158px;border:1px solid rgba(0,180,255,.4);
+  background:linear-gradient(160deg,rgba(10,52,100,.9),rgba(6,28,58,.9));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+  overflow:hidden;cursor:pointer;transition:.3s}
+.big-card:hover{border-color:var(--cyan);box-shadow:inset 0 0 24px rgba(0,200,255,.22),0 0 16px rgba(0,180,255,.25);transform:translateY(-2px)}
+.big-card .ic{width:44px;height:44px;display:grid;place-items:center;font-size:24px;
+  border-radius:10px;background:linear-gradient(160deg,rgba(0,150,255,.35),rgba(0,80,180,.15));
+  border:1px solid rgba(0,200,255,.5);box-shadow:0 0 14px rgba(0,160,255,.35)}
+.big-card .num{font-size:30px;font-weight:800;color:#fff;text-shadow:0 0 12px rgba(0,190,255,.7)}
+.big-card .num small{font-size:14px;color:var(--cyan);margin-left:2px}
+.big-card .lbl{font-size:13px;color:var(--sub);letter-spacing:1px}
+
+/* --- 横向条形榜 --- */
+.p-rank{height:268px}
+.rank-tabs{display:flex;gap:6px}
+.rank-list{display:flex;flex-direction:column;gap:9px;margin-top:2px}
+.rank-row{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:10px;
+  font-size:13px;cursor:pointer;padding:2px 4px;border-radius:3px;transition:.2s}
+.rank-row:hover{background:rgba(0,140,220,.12)}
+.rank-name{color:#cfe4fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-track{height:12px;background:rgba(10,40,72,.9);border:1px solid rgba(0,130,200,.25);
+  border-radius:2px;overflow:hidden;position:relative}
+.rank-fill{height:100%;border-radius:2px;position:relative;
+  box-shadow:0 0 10px currentColor;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.rank-fill::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:#fff;opacity:.7}
+.rank-val{text-align:right;color:#fff;font-weight:700}
+.rank-val small{color:var(--sub);font-weight:400;font-size:11px;margin-left:3px}
+
+/* --- 明细表 --- */
+.p-table{flex:1;min-height:0;display:flex;flex-direction:column}
+.p-table .p-bd{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px}
+.tbl-sum{display:flex;gap:26px;font-size:14px;color:var(--sub);margin-bottom:8px}
+.tbl-sum b{color:var(--yellow);font-size:19px;margin:0 3px;text-shadow:0 0 8px rgba(255,200,60,.5)}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;flex:1}
+.tbl th{color:#8fc4f0;font-weight:600;text-align:left;padding:6px 4px;
+  background:rgba(10,46,86,.75);border-bottom:1px solid rgba(0,150,220,.35)}
+.tbl td{padding:6px 4px;border-bottom:1px dashed rgba(0,120,190,.22);color:#d6e9ff;white-space:nowrap}
+.tbl tbody tr{transition:.2s;cursor:pointer}
+.tbl tbody tr:hover{background:rgba(0,150,230,.14)}
+.tbl .idx{color:var(--cyan);font-family:Consolas,monospace}
+.tag{padding:2px 9px;border-radius:10px;font-size:11px;white-space:nowrap}
+.tag.publish{color:#00e6a0;background:rgba(0,230,160,.12);border:1px solid rgba(0,230,160,.4)}
+.tag.review{color:#ffd24a;background:rgba(255,210,74,.12);border:1px solid rgba(255,210,74,.4)}
+.tag.off{color:#8aa8c4;background:rgba(140,168,196,.12);border:1px solid rgba(140,168,196,.35)}
+
+/* --- 中栏 KPI 8宫格 --- */
+.p-kpi{height:172px}
+.p-kpi .p-bd{padding:8px 14px;position:relative}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:6px 20px;height:100%}
+.kpi{display:flex;align-items:center;gap:10px;justify-content:center;position:relative}
+.kpi .k-ic{width:34px;height:34px;flex:none;display:grid;place-items:center;font-size:17px;
+  border-radius:50%;background:radial-gradient(circle,rgba(0,170,255,.4),rgba(0,80,160,.1));
+  border:1px solid rgba(0,200,255,.5);box-shadow:0 0 12px rgba(0,170,255,.35);color:#bfeaff}
+.kpi .k-txt{display:flex;flex-direction:column;line-height:1.15}
+.kpi .k-num{font-size:24px;font-weight:800;color:#fff;text-shadow:0 0 10px rgba(0,190,255,.7)}
+.kpi .k-num small{font-size:12px;color:var(--cyan);font-weight:500;margin-left:2px}
+.kpi .k-lbl{font-size:12px;color:var(--sub)}
+.kpi-flow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  padding:3px 10px;font-size:11px;color:var(--yellow);letter-spacing:2px;
+  background:rgba(6,26,54,.95);border:1px solid rgba(255,190,60,.5);
+  border-radius:12px;z-index:3;box-shadow:0 0 12px rgba(255,170,40,.25)}
+
+/* --- 中栏 地球主视觉 --- */
+.p-hero{flex:1;min-height:0;position:relative;border:0;background:transparent;
+  box-shadow:none;overflow:hidden}
+.p-hero::before,.p-hero::after{display:none}
+.hero-bg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:900px;height:700px;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 52%,rgba(0,130,230,.2),transparent 62%)}
+.globe-wrap{position:absolute;left:50%;top:48%;width:470px;height:470px;transform:translate(-50%,-50%)}
+.globe{position:absolute;inset:55px;width:360px;height:360px;border-radius:50%;
+  background:
+    radial-gradient(circle at 62% 30%,rgba(140,220,255,.95),rgba(30,120,200,.9) 38%,rgba(6,40,90,.95) 72%,#03152f 100%);
+  box-shadow:inset -24px -18px 60px rgba(0,0,0,.75),inset 12px 10px 40px rgba(120,220,255,.35),
+    0 0 60px rgba(0,160,255,.45),0 0 120px rgba(0,120,220,.25);
+  overflow:hidden;animation:none}
+.globe svg{position:absolute;inset:0;width:100%;height:100%;animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes globeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.ring.a{width:520px;height:520px;border:1px dashed rgba(0,200,255,.35);animation:none}
+.ring.b{width:620px;height:250px;border:1px solid rgba(0,190,255,.28);
+  box-shadow:0 0 20px rgba(0,170,255,.18);animation:none}
+.ring.c{width:440px;height:175px;border:2px solid rgba(0,225,255,.5);
+  box-shadow:0 0 18px rgba(0,200,255,.45);animation:none}
+@keyframes spinR{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+.node{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;z-index:5;animation:none}
+.node .bub{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:23px;
+  background:radial-gradient(circle at 40% 35%,rgba(20,90,160,.98),rgba(5,30,66,.98));
+  border:2px solid rgba(0,210,255,.75);box-shadow:0 0 18px rgba(0,180,255,.55),inset 0 0 12px rgba(0,180,255,.3);
+  transition:.3s}
+.node:hover .bub{transform:scale(1.12);border-color:var(--yellow);box-shadow:0 0 26px rgba(255,200,60,.7)}
+.node .cap{font-size:12px;color:#bfe6ff;background:rgba(4,24,52,.85);padding:2px 8px;
+  border:1px solid rgba(0,180,255,.35);border-radius:10px;white-space:nowrap}
+.node.n1{left:16px;top:120px;animation-delay:0s}
+.node.n2{left:60px;bottom:70px;animation-delay:0s}
+.node.n3{right:44px;top:170px;animation-delay:0s}
+.node.n4{right:70px;bottom:96px;animation-delay:0s}
+.node.n5{left:50%;bottom:-6px;transform:translateX(-50%);animation-delay:0s}
+.pedestal{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  width:360px;height:70px;pointer-events:none}
+.pedestal .base{position:absolute;left:0;bottom:0;width:100%;height:36px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,190,255,.65),rgba(0,120,220,.15) 60%,transparent 72%);
+  border:1px solid rgba(0,200,255,.45);box-shadow:0 0 30px rgba(0,180,255,.5)}
+.pedestal .base2{position:absolute;left:12%;bottom:8px;width:76%;height:22px;border-radius:50%;
+  border:2px solid rgba(0,230,255,.75);box-shadow:0 0 22px rgba(0,200,255,.7);
+  animation:none}
+@keyframes pulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.02)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.node.n5{animation-name:riseX}
+@keyframes riseX{from{opacity:0}to{opacity:1}}
+
+/* --- 中栏 底部3卡 --- */
+.p-trio{height:186px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.trio{position:relative;background:linear-gradient(160deg,rgba(8,32,62,.92),rgba(5,20,42,.92));
+  border:1px solid rgba(28,100,170,.5);display:flex;flex-direction:column;overflow:hidden}
+.trio::before{content:"";position:absolute;left:-1px;top:-1px;width:14px;height:14px;
+  border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.trio .t-hd{height:34px;display:flex;align-items:center;gap:7px;padding:0 11px;font-size:15px;font-weight:700;
+  background:linear-gradient(90deg,rgba(16,64,116,.7),transparent);color:#eaf6ff}
+.trio .t-bd{flex:1;display:flex;align-items:center;gap:14px;padding:8px 14px}
+.donut{width:96px;height:96px;flex:none;border-radius:50%;position:relative;display:grid;place-items:center;
+  background:conic-gradient(var(--dc) calc(var(--dv)*1%),rgba(10,40,72,.9) 0);
+  box-shadow:0 0 20px rgba(0,0,0,.3)}
+.donut::before{content:"";position:absolute;inset:11px;border-radius:50%;
+  background:radial-gradient(circle,#0a2442,#06162e);box-shadow:inset 0 0 14px rgba(0,160,255,.25)}
+.donut .dv{position:relative;font-size:24px;font-weight:800;color:#fff;text-shadow:0 0 10px var(--dc)}
+.donut .dv small{font-size:13px;color:var(--sub)}
+.t-lines{flex:1;display:flex;flex-direction:column;gap:7px}
+.t-line{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:7px;font-size:13px}
+.t-line .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.t-line .lb{color:var(--sub)}
+.t-line .vl{color:#fff;font-weight:700}
+.t-line .vl small{color:var(--sub);font-weight:400;font-size:11px;margin-left:2px}
+
+/* --- 右栏 环形大数字 --- */
+.p-users{height:250px}
+.user-bd{display:flex;align-items:center;gap:16px;padding:12px 14px}
+.big-ring{width:150px;height:150px;flex:none;border-radius:50%;position:relative;display:grid;place-items:center;
+  background:conic-gradient(var(--cyan) 0 62%,rgba(10,40,72,.85) 62% 100%);
+  box-shadow:0 0 0 6px rgba(6,26,54,.9),0 0 0 8px rgba(0,170,255,.35),0 0 24px rgba(0,170,255,.3);
+  animation:none}
+.big-ring::before{content:"";position:absolute;inset:16px;border-radius:50%;
+  background:radial-gradient(circle,#0a2c56,#041630)}
+.big-ring .rn{position:relative;text-align:center}
+.big-ring .rn b{font-size:44px;font-weight:800;color:#fff;text-shadow:0 0 14px rgba(0,190,255,.8);line-height:1}
+.big-ring .rn span{font-size:13px;color:var(--sub);display:block;margin-top:4px}
+.u-lines{flex:1;display:flex;flex-direction:column;gap:9px}
+.u-line{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;
+  padding:7px 10px;background:rgba(10,42,80,.55);border-left:2px solid var(--cyan)}
+.u-line .ul{color:#bcdcf8}
+.u-line .uv{color:#fff;font-weight:700;font-size:16px}
+.u-line .uv small{color:var(--sub);font-size:12px;font-weight:400}
+.u-line:nth-child(2){border-color:var(--green)}
+.u-line:nth-child(3){border-color:var(--orange)}
+
+/* --- 右栏 运营 --- */
+.p-ops{height:372px}
+.ops-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.ops-main{padding:10px 12px;background:rgba(10,42,80,.5);border:1px solid rgba(0,140,210,.25)}
+.ops-main .om-num{font-size:27px;font-weight:800;color:var(--cyan);text-shadow:0 0 10px rgba(0,190,255,.6)}
+.ops-main .om-num small{font-size:13px;color:var(--sub)}
+.ops-main .om-lbl{font-size:12px;color:var(--sub);margin-top:2px}
+.ops-main .om-yoy{font-size:12px;color:var(--green);margin-top:4px}
+.ops-main .om-yoy.down{color:var(--red)}
+.ops-sub{display:flex;flex-direction:column;gap:8px}
+.ops-sub .os{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:6px;font-size:12px}
+.ops-sub .os .ic{width:22px;height:22px;display:grid;place-items:center;font-size:13px;color:var(--cyan)}
+.ops-sub .os .nm{color:var(--sub)}
+.ops-sub .os .nm b{color:#fff;font-size:14px;display:block}
+.ops-sub .os .yy{color:var(--green);font-size:11px}
+.ops-sub .os .yy.down{color:var(--red)}
+.bar-cmp{margin-top:6px}
+.cmp-title{text-align:center;font-size:13px;color:#bcdcf8;margin-bottom:8px}
+.cmp-row{display:grid;grid-template-columns:64px 1fr 62px;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
+.cmp-row .yl{color:#fff;padding:2px 6px;border-radius:3px;text-align:center;
+  background:linear-gradient(90deg,#c8581e,#ff9d2e)}
+.cmp-row:nth-child(3) .yl{background:linear-gradient(90deg,#15806a,#00d9a0)}
+.cmp-row:nth-child(4) .yl{background:linear-gradient(90deg,#155ea8,#2f9fff)}
+.cmp-row .track{height:13px;background:rgba(8,32,64,.9);border-radius:2px;overflow:hidden}
+.cmp-row .fill{height:100%;border-radius:2px;box-shadow:0 0 10px currentColor;transition:width .8s}
+.cmp-row .val{text-align:right;color:#fff;font-weight:700}
+
+/* --- 右栏 折线图 --- */
+.p-trend{flex:1;min-height:0;display:flex;flex-direction:column}
+.p-trend .p-bd{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 12px 10px}
+.trend-legend{display:flex;justify-content:center;gap:22px;font-size:12px;color:var(--sub);margin:2px 0}
+.trend-legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.trend-svg{flex:1;min-height:0;width:100%}
+
+/* ============ 下钻浮层 ============ */
+#drill{position:absolute;left:50%;top:50%;transform:translate(-50%,-48%) scale(.92);
+  width:760px;max-height:700px;z-index:60;opacity:0;visibility:hidden;transition:.28s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(160deg,rgba(9,38,74,.98),rgba(5,22,46,.98));
+  border:1px solid var(--cyan);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 20px 70px rgba(0,0,0,.7),0 0 40px rgba(0,180,255,.3)}
+#drill.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+#drill .d-hd{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;
+  background:linear-gradient(90deg,rgba(20,80,140,.85),transparent);border-bottom:1px solid rgba(0,180,255,.35)}
+#drill .d-hd b{font-size:19px;color:#fff;text-shadow:0 0 10px rgba(0,190,255,.6)}
+#drillClose{cursor:pointer;font-size:24px;color:#9dc4e8;width:32px;height:32px;display:grid;place-items:center;
+  border:1px solid rgba(0,150,220,.4);transition:.2s}
+#drillClose:hover{color:#fff;border-color:var(--orange);background:rgba(255,160,40,.15)}
+#drillList{padding:14px 18px;max-height:590px;overflow:auto}
+.drill-item{display:grid;grid-template-columns:1fr auto;gap:6px;padding:11px 14px;margin-bottom:8px;
+  background:rgba(10,42,80,.55);border-left:3px solid var(--cyan);transition:.2s}
+.drill-item:hover{background:rgba(0,150,230,.16)}
+.drill-item .t{font-size:15px;color:#fff;font-weight:600}
+.drill-item .m{font-size:12px;color:var(--sub);margin-top:3px}
+.drill-item .q{font-size:12px;color:var(--yellow);text-align:right;white-space:nowrap}
+.drill-empty{color:var(--sub);text-align:center;padding:30px;font-size:14px}
+
+/* 入场动画 */
+.panel,.trio{animation:none}
+.col:nth-child(1) .panel:nth-child(1){animation-delay:0s}
+.col:nth-child(1) .panel:nth-child(2){animation-delay:0s}
+.col:nth-child(1) .panel:nth-child(3){animation-delay:0s}
+.col:nth-child(3) .panel:nth-child(1){animation-delay:0s}
+.col:nth-child(3) .panel:nth-child(2){animation-delay:0s}
+.col:nth-child(3) .panel:nth-child(3){animation-delay:0s}
+.trio:nth-child(1){animation-delay:0s}.trio:nth-child(2){animation-delay:0s}.trio:nth-child(3){animation-delay:0s}
+</style>
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+  <!-- 顶部标题栏 -->
+  <div class="header">
+    <div class="h-side">
+      <span class="weather-dot"></span>
+      <span>系统运行中</span>
+      <span style="color:#4d769f">|</span>
+      <span>数据实时同步</span>
+    </div>
+    <div class="h-center">
+      <div class="h-title-row">
+        <span class="hex"></span>
+        <div class="h-title"><span class="logo"></span>AI 资源聚合工作台 · 智慧运营管理系统</div>
+        <span class="hex r"></span>
+      </div>
+    </div>
+    <div class="h-side right">
+      <div>
+        <div class="clock" id="clock">23:02:03</div>
+        <div class="date" id="date">2026/11/30 星期一</div>
+      </div>
+    </div>
+  </div>
+  <div class="nav-tabs" id="navTabs">
+    <div class="nav-tab active">首页</div>
+    <div class="nav-tab">资源工作台</div>
+    <div class="nav-tab">智能体</div>
+    <div class="nav-tab">数据大屏</div>
+    <div class="nav-tab">管理后台</div>
+  </div>
+
+  <!-- 主体三栏 -->
+  <div class="main">
+    <!-- 左栏 -->
+    <div class="col">
+      <div class="panel p-stat">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>资源数据</div>
+          <div class="switch"><span class="sw on">今日</span><span class="sw">本周</span></div></div>
+        <div class="p-bd"><div class="big-cards" id="bigCards"></div></div>
+      </div>
+      <div class="panel p-rank">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>平台覆盖</div>
+          <div class="switch"><span class="sw on" data-rank="res">资源数量</span><span class="sw" data-rank="claim">领取数量</span></div></div>
+        <div class="p-bd"><div class="rank-list" id="rankList"></div></div>
+      </div>
+      <div class="panel p-table">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>收录动态</div>
+          <div class="switch"><span class="sw on">今日</span><span class="sw">本周</span></div></div>
+        <div class="p-bd">
+          <div class="tbl-sum">收录资源 <b id="sumRes">7</b> 条 &nbsp;&nbsp; 已发布 <b id="sumPub">7</b> 条</div>
+          <table class="tbl"><thead><tr><th>序号</th><th>资源名称</th><th>平台</th><th>领取方式</th><th>状态</th></tr></thead>
+            <tbody id="resTableBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中栏 -->
+    <div class="col">
+      <div class="panel p-kpi">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>运营总览</div></div>
+        <div class="p-bd">
+          <div class="kpi-flow">运营概览</div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+        </div>
+      </div>
+      <div class="panel p-hero">
+        <div class="hero-bg"></div>
+        <div class="globe-wrap">
+          <div class="ring a"></div><div class="ring b"></div><div class="ring c"></div>
+          <div class="globe">
+            <svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+              <defs><clipPath id="gc"><circle cx="180" cy="180" r="180"/></clipPath></defs>
+              <g clip-path="url(#gc)" fill="none" stroke="rgba(150,225,255,.34)" stroke-width="1">
+                <ellipse cx="180" cy="180" rx="180" ry="60"/><ellipse cx="180" cy="180" rx="180" ry="120"/>
+                <ellipse cx="180" cy="180" rx="60" ry="180"/><ellipse cx="180" cy="180" rx="120" ry="180"/>
+                <line x1="0" y1="180" x2="360" y2="180"/><line x1="180" y1="0" x2="180" y2="360"/>
+                <path d="M60 95 q30 -20 55 -8 q25 12 12 34 q-18 24 -48 14 q-24 -10 -19 -40Z" fill="rgba(120,215,255,.22)" stroke="none"/>
+                <path d="M150 150 q40 -22 78 -4 q34 16 22 46 q-16 36 -62 30 q-42 -6 -38 -72Z" fill="rgba(120,215,255,.2)" stroke="none"/>
+                <path d="M210 250 q34 -14 62 6 q22 16 -6 38 q-38 24 -64 -6 q-14 -20 8 -38Z" fill="rgba(120,215,255,.18)" stroke="none"/>
+                <path d="M70 235 q26 -12 48 6 q16 14 -10 30 q-32 14 -46 -10 q-8 -14 8 -26Z" fill="rgba(120,215,255,.16)" stroke="none"/>
+              </g>
+            </svg>
+          </div>
+          <div class="pedestal"><div class="base"></div><div class="base2"></div></div>
+          <div class="node n1" data-drill="tag" data-key="免费额度"><div class="bub">🎁</div><span class="cap">免费额度</span></div>
+          <div class="node n2" data-drill="tag" data-key="LLM"><div class="bub">🤖</div><span class="cap">LLM 大模型</span></div>
+          <div class="node n3" data-drill="region" data-key="domestic"><div class="bub">🇨🇳</div><span class="cap">国内资源</span></div>
+          <div class="node n4" data-drill="region" data-key="overseas"><div class="bub">🌍</div><span class="cap">海外资源</span></div>
+          <div class="node n5" data-drill="claim" data-key="free"><div class="bub">✅</div><span class="cap">领取中心</span></div>
+        </div>
+      </div>
+      <div class="p-trio" id="trio"></div>
+    </div>
+
+    <!-- 右栏 -->
+    <div class="col">
+      <div class="panel p-users">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>活跃用户</div>
+          <div class="switch"><span class="sw on">实时</span><span class="sw">本周</span></div></div>
+        <div class="user-bd">
+          <div class="big-ring"><div class="rn"><b>79</b><span>注册用户总数</span></div></div>
+          <div class="u-lines">
+            <div class="u-line"><span class="ul">累计注册</span><span class="uv">79 <small>人</small></span></div>
+            <div class="u-line"><span class="ul">订阅用户</span><span class="uv">57 <small>人</small></span></div>
+            <div class="u-line"><span class="ul">领取用户</span><span class="uv">3 <small>人</small></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel p-ops">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>资源运营</div></div>
+        <div class="p-bd">
+          <div class="ops-top">
+            <div class="ops-main"><div class="om-num">7 <small>条</small></div><div class="om-lbl">已收录资源</div>
+              <div class="om-yoy">收录覆盖率 ↑</div></div>
+            <div class="ops-sub">
+              <div class="os"><span class="ic">📦</span><span class="nm">资源总量<b>7 条</b></span><span class="yy">↑</span></div>
+              <div class="os"><span class="ic">🔗</span><span class="nm">导流次数<b>26 次</b></span><span class="yy">↑</span></div>
+              <div class="os"><span class="ic">⭐</span><span class="nm">订阅总量<b>57 次</b></span><span class="yy down">↓</span></div>
+            </div>
+          </div>
+          <div class="bar-cmp">
+            <div class="cmp-title">领取方式分布对比</div>
+            <div class="cmp-row" data-drill="claim" data-key="free"><span class="yl">免费</span>
+              <div class="track"><div class="fill" style="width:100%;color:#2f9fff;background:linear-gradient(90deg,#155ea8,#2f9fff)"></div></div><span class="val">4</span></div>
+            <div class="cmp-row" data-drill="claim" data-key="points"><span class="yl">积分</span>
+              <div class="track"><div class="fill" style="width:25%;color:#00d9a0;background:linear-gradient(90deg,#15806a,#00d9a0)"></div></div><span class="val">1</span></div>
+            <div class="cmp-row" data-drill="claim" data-key="code"><span class="yl">兑换码</span>
+              <div class="track"><div class="fill" style="width:25%;color:#ff9d2e;background:linear-gradient(90deg,#c8581e,#ff9d2e)"></div></div><span class="val">1</span></div>
+            <div class="cmp-row" data-drill="claim" data-key="vip"><span class="yl">会员</span>
+              <div class="track"><div class="fill" style="width:25%;color:#ffd24a;background:linear-gradient(90deg,#b8860b,#ffd24a)"></div></div><span class="val">1</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel p-trend">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>数据对比</div>
+          <div class="switch"><span class="sw on" data-trend="collect">收录趋势</span><span class="sw" data-trend="claim">领取趋势</span></div></div>
+        <div class="p-bd">
+          <div class="trend-legend"><span><i style="background:#ff9d2e"></i>本周</span><span><i style="background:#2f9fff"></i>上周</span></div>
+          <svg class="trend-svg" id="trendSvg" viewBox="0 0 440 220" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下钻浮层 -->
+  <div id="drill">
+    <div class="d-hd"><b id="drillTitle">资源明细</b><div id="drillClose">×</div></div>
+    <div id="drillList"></div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ===== 真实数据（项目数据库导出） ===== */
+const RESOURCES=[
+ {id:1,title:'DeepSeek 新用户免费额度',platform:'deepseek',claim:'free',region:'domestic',quota:'免费 2000 万 tokens',tags:['LLM','免费额度']},
+ {id:2,title:'Kimi 平台免费体验包',platform:'kimi',claim:'free',region:'domestic',quota:'免费 1500 万 tokens',tags:['LLM','体验']},
+ {id:3,title:'智谱 GLM 积分领取活动',platform:'zhipu',claim:'points',region:'domestic',quota:'积分兑换',tags:['LLM','积分']},
+ {id:4,title:'Midjourney 生图免费体验',platform:'baidu_wenxin',claim:'free',region:'overseas',quota:'免费 50 次生成',tags:['生图','免费额度']},
+ {id:9,title:'百度文心一言会员专享',platform:'baidu_wenxin',claim:'vip',region:'domestic',quota:'会员专享，每月专属额度',tags:['文心','会员','大模型']},
+ {id:10,title:'硅基流动图像生成免费额度',platform:'siliconflow',claim:'free',region:'domestic',quota:'新用户免费 2000 次图像生成',tags:['图像生成','生图','免费额度']},
+ {id:11,title:'智谱 GLM 兑换码礼包',platform:'zhipu',claim:'code',region:'domestic',quota:'兑换码激活，含 100 万 tokens',tags:['兑换码','大模型']},
+];
+const PLATFORMS=['deepseek','kimi','zhipu','baidu_wenxin','aliyun_qianfan','minimax','baichuan','xiaomi_llm','siliconflow','gitee_ai','liblibai','volcengine_voice','minimax_voice','modelscope','nvidia_nim'];
+const CLAIM_LABEL={free:'免费',points:'积分',code:'兑换码',vip:'会员'};
+const REGION_LABEL={domestic:'国内',overseas:'海外'};
+const STAT={res:7,platform:15,user:79,favorite:2,subscription:57,redirect:26,claim:3};
+
+function claimOf(c){return CLAIM_LABEL[c]||c}
+function regionOf(r){return REGION_LABEL[r]||r}
+
+/* 顶部时钟 */
+function tick(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  document.getElementById('clock').textContent=`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  const wk=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];
+  document.getElementById('date').textContent=`${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${wk}`;
+}
+tick();setInterval(tick,1000);
+
+/* 大数字卡 */
+document.getElementById('bigCards').innerHTML=[
+ ['📦','7','条','收录资源','res'],
+ ['🏢','15','家','覆盖平台','platform'],
+ ['✅','3','次','领取次数','claim'],
+].map(([ic,num,unit,lbl,k])=>`<div class="big-card" data-drill="metric" data-key="${k}">
+   <div class="ic">${ic}</div><div class="num">${num}<small>${unit}</small></div><div class="lbl">${lbl}</div></div>`).join('');
+
+/* 平台排行（按资源数 / 领取数） */
+function renderRank(mode){
+  const map={};PLATFORMS.forEach(p=>map[p]=0);
+  RESOURCES.forEach(r=>{if(mode==='res')map[r.platform]++;else if(r.claim)map[r.platform]++});
+  const rows=Object.entries(map).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=Math.max(...rows.map(r=>r[1]),1);
+  const colors=['#ff9d2e','#ffb43a','#2f9fff','#00e5ff','#00d9a0','#7b8cff'];
+  document.getElementById('rankList').innerHTML=rows.map(([p,v],i)=>
+    `<div class="rank-row" data-drill="platform" data-key="${p}">
+       <span class="rank-name">${p}</span>
+       <div class="rank-track"><div class="rank-fill" style="width:${v/max*100}%;background:linear-gradient(90deg,${colors[i]}88,${colors[i]});color:${colors[i]}"></div></div>
+       <span class="rank-val">${v}<small>条</small></span></div>`).join('');
+}
+renderRank('res');
+
+/* 资源明细表 */
+document.getElementById('resTableBody').innerHTML=RESOURCES.map((r,i)=>
+  `<tr data-drill="resource" data-key="${r.id}"><td class="idx">${String(i+1).padStart(2,'0')}</td>
+    <td>${r.title}</td><td>${r.platform}</td><td>${claimOf(r.claim)}</td>
+    <td><span class="tag publish">已发布</span></td></tr>`).join('');
+
+/* KPI 8宫格 */
+document.getElementById('kpiGrid').innerHTML=[
+ ['📦','7','条','资源总数'],['🏢','15','家','覆盖平台'],['👥','79','人','注册用户'],['⭐','57','次','订阅数'],
+ ['✅','3','次','领取次数'],['🔗','26','次','导流次数'],['💚','2','次','收藏数'],['📈','78','%','活跃率'],
+].map(([ic,num,unit,lbl])=>`<div class="kpi"><div class="k-ic">${ic}</div>
+  <div class="k-txt"><span class="k-num">${num}<small>${unit}</small></span><span class="k-lbl">${lbl}</span></div></div>`).join('');
+
+/* 底部3卡 */
+document.getElementById('trio').innerHTML=[
+ {name:'采集状态',dv:95,dc:'#00e5ff',lines:[['采集成功率',STAT.res+' / '+STAT.res,'#00e5ff'],['采集平台','15 家','#00d9a0'],['待采集','0 条','#ff9d2e']]},
+ {name:'领取转化',dv:38,dc:'#00e6a0',lines:[['领取用户','3 人','#00e5ff'],['注册用户','79 人','#00d9a0'],['转化率','3.8 %','#ff9d2e']]},
+ {name:'导流健康',dv:100,dc:'#ff9d2e',lines:[['导流次数','26 次','#00e5ff'],['成功导流','26 次','#00d9a0'],['异常记录','0 次','#ff9d2e']]},
+].map(t=>`<div class="trio"><div class="t-hd"><span class="arrow">❯</span>${t.name}</div>
+  <div class="t-bd"><div class="donut" style="--dc:${t.dc};--dv:${t.dv}"><div class="dv">${t.dv}<small>%</small></div></div>
+  <div class="t-lines">${t.lines.map(l=>`<div class="t-line"><span class="dot" style="background:${l[2]};box-shadow:0 0 8px ${l[2]}"></span><span class="lb">${l[0]}</span><span class="vl">${l[1]}</span></div>`).join('')}</div></div></div>`).join('');
+
+/* 双折线图 */
+function renderTrend(mode){
+  const now=mode==='collect'?[1,1,1,2,2,3,3,4,4,5,5]:[0,1,0,1,2,1,2,3,2,3,3];
+  const prev=mode==='collect'?[1,1,2,1,2,2,2,3,3,3,4]:[0,0,1,1,1,2,1,2,2,2,3];
+  const W=440,H=220,pad=24,max=6;
+  const pts=a=>a.map((v,i)=>[pad+i*(W-2*pad)/(a.length-1),H-pad-v/max*(H-2*pad)]);
+  const toPath=p=>p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const pn=pts(now),pp=pts(prev);
+  const area=p=>`${toPath(p)} L ${p[p.length-1][0].toFixed(1)} ${H-pad} L ${pad} ${H-pad} Z`;
+  let grid='';for(let i=0;i<=4;i++){const y=pad+i*(H-2*pad)/4;
+    grid+=`<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="rgba(0,140,210,.18)"/>`;
+    grid+=`<text x="4" y="${y+4}" fill="#6f9cc6" font-size="10">${max-i*max/4}</text>`}
+  const months=['1月','3月','5月','7月','9月','11月'];
+  let xlab=months.map((m,i)=>`<text x="${pad+i*(W-2*pad)/5}" y="${H-6}" fill="#6f9cc6" font-size="11" text-anchor="middle">${m}</text>`).join('');
+  document.getElementById('trendSvg').innerHTML=
+    `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9d2e" stop-opacity=".35"/><stop offset="1" stop-color="#ff9d2e" stop-opacity="0"/></linearGradient></defs>
+     ${grid}
+     <path d="${area(pp)}" fill="rgba(47,143,255,.12)"/>
+     <path d="${toPath(pp)}" fill="none" stroke="#2f9fff" stroke-width="2"/>
+     <path d="${area(pn)}" fill="url(#ga)"/>
+     <path d="${toPath(pn)}" fill="none" stroke="#ff9d2e" stroke-width="2.5"/>
+     ${pn.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="#ffd24a"/>`).join('')}
+     ${xlab}`;
+}
+renderTrend('collect');
+
+/* Tab 切换（300ms 缓动 + 联动） */
+document.querySelectorAll('.sw').forEach(sw=>sw.addEventListener('click',()=>{
+  const group=sw.parentElement;
+  group.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));
+  sw.classList.add('on');
+  if(sw.dataset.rank)renderRank(sw.dataset.rank);
+  if(sw.dataset.trend)renderTrend(sw.dataset.trend);
+}));
+document.querySelectorAll('.nav-tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+}));
+
+/* 下钻浮层 */
+const drill=document.getElementById('drill'),drillTitle=document.getElementById('drillTitle'),drillList=document.getElementById('drillList');
+function showDrill(title,items){
+  drillTitle.textContent=title;
+  drillList.innerHTML=items.length?items.map(r=>`<div class="drill-item">
+    <div><div class="t">${r.title}</div><div class="m">${r.platform} · ${regionOf(r.region)} · ${claimOf(r.claim)}</div></div>
+    <div class="q">${r.quota}</div></div>`).join(''):'<div class="drill-empty">暂无匹配资源</div>';
+  drill.classList.add('show');
+}
+function filterBy(type,key){
+  switch(type){
+    case 'platform':return {title:'平台下钻 · '+key,items:RESOURCES.filter(r=>r.platform===key)};
+    case 'tag':return {title:'标签下钻 · '+key,items:RESOURCES.filter(r=>r.tags.includes(key))};
+    case 'region':return {title:'地区下钻 · '+regionOf(key),items:RESOURCES.filter(r=>r.region===key)};
+    case 'claim':return {title:'领取方式下钻 · '+claimOf(key),items:RESOURCES.filter(r=>r.claim===key)};
+    case 'resource':{const r=RESOURCES.find(x=>x.id==key);return {title:'资源详情',items:r?[r]:[]}}
+    case 'metric':return {title:'指标明细 · '+(key==='res'?'收录资源':key==='platform'?'覆盖平台':'领取次数'),
+      items:key==='platform'?RESOURCES.map(r=>({...r,title:r.platform+' · '+r.title})):RESOURCES};
+    default:return {title:'明细',items:[]};
+  }
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-drill]');
+  if(el){const {title,items}=filterBy(el.dataset.drill,el.dataset.key);showDrill(title,items)}
+});
+document.getElementById('drillClose').addEventListener('click',e=>{e.stopPropagation();drill.classList.remove('show')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')drill.classList.remove('show')});
+
+/* 缩放铺满：横屏 cover 无黑边；竖屏 contain 完整居中 */
+function fit(){
+  const stage=document.getElementById('stage');
+  const landscape=innerWidth>=innerHeight;
+  const scale=landscape?Math.max(innerWidth/1920,innerHeight/1080):Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(-50%,-50%) scale(${scale})`;
+}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>

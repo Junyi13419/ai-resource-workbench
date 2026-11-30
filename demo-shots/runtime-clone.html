@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><body><pre id="r">RUNNING</pre>
+<script>
+const out=[];
+function log(n,ok,extra=''){out.push((ok?'PASS':'FAIL')+'  '+n+(extra?' -> '+extra:''))}
+const f=document.createElement('iframe');f.style.cssText='width:1920px;height:1080px;border:0';
+f.src='../demo-site/screen.html';document.body.appendChild(f);
+f.onload=()=>{const d=f.contentDocument;setTimeout(()=>{
+  // 静态结构
+  log('顶部标题',d.querySelector('.h-title')?.textContent.includes('AI 资源聚合工作台'));
+  log('导航Tab 5个',d.querySelectorAll('.nav-tab').length===5,'实际='+d.querySelectorAll('.nav-tab').length);
+  log('大数字卡 3个',d.querySelectorAll('.big-card').length===3);
+  log('平台排行 5行',d.querySelectorAll('.rank-row').length===5,'实际='+d.querySelectorAll('.rank-row').length);
+  log('资源表格 7行',d.querySelectorAll('#resTableBody tr').length===7);
+  log('KPI 8宫格',d.querySelectorAll('.kpi').length===8,'实际='+d.querySelectorAll('.kpi').length);
+  log('地球节点 5个',d.querySelectorAll('.node').length===5);
+  log('底部3卡',d.querySelectorAll('.trio').length===3);
+  log('折线图已渲染',d.querySelectorAll('#trendSvg path').length>=4);
+  // 下钻交互
+  d.querySelector('.rank-row[data-key="zhipu"]').click();
+  log('平台下钻 zhipu',d.querySelectorAll('.drill-item').length===2,'条数='+d.querySelectorAll('.drill-item').length+' / '+d.getElementById('drillTitle').textContent);
+  d.getElementById('drillClose').click();
+  log('关闭浮层',!d.getElementById('drill').classList.contains('show'));
+  d.querySelector('.node[data-drill="tag"][data-key="LLM"]').click();
+  log('标签下钻 LLM',d.querySelectorAll('.drill-item').length===3,'条数='+d.querySelectorAll('.drill-item').length);
+  d.getElementById('drillClose').click();
+  d.querySelector('.cmp-row[data-key="free"]').click();
+  log('领取方式下钻 免费',d.querySelectorAll('.drill-item').length===4,'条数='+d.querySelectorAll('.drill-item').length);
+  d.getElementById('drillClose').click();
+  d.querySelector('#resTableBody tr').click();
+  log('资源行下钻',d.querySelectorAll('.drill-item').length===1);
+  d.getElementById('drillClose').click();
+  // Tab 切换
+  const rankSw=d.querySelector('.sw[data-rank="claim"]');rankSw.click();
+  log('平台排行Tab切换',rankSw.classList.contains('on')&&d.querySelectorAll('.rank-row').length===5);
+  const trendSw=d.querySelector('.sw[data-trend="claim"]');trendSw.click();
+  log('趋势Tab切换',trendSw.classList.contains('on')&&d.querySelectorAll('#trendSvg path').length>=4);
+  const nav=d.querySelectorAll('.nav-tab')[2];nav.click();
+  log('导航Tab切换',nav.classList.contains('active'));
+  // 缩放
+  log('缩放铺满',d.getElementById('stage').style.transform.includes('scale('),d.getElementById('stage').style.transform);
+  document.getElementById('r').textContent=out.join('\n');
+},900)};
+</script></body></html>
