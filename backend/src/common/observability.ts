@@ -21,7 +21,10 @@ interface RouteBucket {
 export interface MetricsSnapshot {
   uptimeSec: number;
   requestsTotal: number;
+  /** 5xx 服务端错误计数（灰度放量决策口径） */
   errorsTotal: number;
+  /** 4xx 客户端错误计数（鉴权/校验/未命中，不计入服务端错误率） */
+  clientErrorsTotal: number;
   routes: Record<string, RouteBucket>;
 }
 
@@ -29,6 +32,7 @@ const startedAt = Date.now();
 const routes = new Map<string, RouteBucket>();
 let requestsTotal = 0;
 let errorsTotal = 0;
+let clientErrorsTotal = 0;
 
 function bucketFor(route: string): RouteBucket {
   let b = routes.get(route);
@@ -39,19 +43,21 @@ function bucketFor(route: string): RouteBucket {
   return b;
 }
 
-/** 记录一次请求完成（onResponse 钩子调用） */
+/** 记录一次请求完成（onResponse 钩子调用）。
+ *  错误计数按最终状态码口径：onError 触发时状态码尚未定稿（抛异常时仍为 200），
+ *  故统一在 onResponse 里计数——5xx 计 errorsTotal，4xx 计 clientErrorsTotal。 */
 function recordRequest(route: string, status: number, durationMs: number): void {
   requestsTotal += 1;
   const b = bucketFor(route);
   b.count += 1;
   b.totalMs += durationMs;
   if (durationMs > b.maxMs) b.maxMs = durationMs;
-  if (status >= 500) b.errors += 1;
-}
-
-/** 记录一次错误（onError 钩子调用） */
-function recordError(): void {
-  errorsTotal += 1;
+  if (status >= 500) {
+    b.errors += 1;
+    errorsTotal += 1;
+  } else if (status >= 400) {
+    clientErrorsTotal += 1;
+  }
 }
 
 /** 输出当前指标快照 */
@@ -70,6 +76,7 @@ export function snapshotMetrics(): MetricsSnapshot {
     uptimeSec: Math.round((Date.now() - startedAt) / 1000),
     requestsTotal,
     errorsTotal,
+    clientErrorsTotal,
     routes: out,
   };
 }
@@ -100,9 +107,9 @@ export function registerObservability(app: FastifyInstance): void {
     );
   });
 
-  // 错误日志：统一结构化记录
+  // 错误日志：统一结构化记录（错误计数按最终状态码口径在 onResponse 完成：
+  // errorsTotal 只计 5xx，4xx 计入 clientErrorsTotal）
   app.addHook('onError', async (req, reply, err) => {
-    recordError();
     app.log.error(
       {
         ts: new Date().toISOString(),

@@ -1,0 +1,55 @@
+{
+  "funnel": {
+    "totalUsers": 79,
+    "claimedUsers": 3,
+    "redirectUsers": 1,
+    "weeklyActiveConversionUsers": 4,
+    "weeklyConversionRate": 0.0506,
+    "weeklyConversionBaseline": 0.04,
+    "weeklyConversionMet": true,
+    "note": "转化类指标列为灰度观察项，不作硬门禁（拍板）"
+  },
+  "agent": {
+    "chatCalls": 25,
+    "chatErrors": 0,
+    "probeCalls": 0,
+    "chatErrorRate": 0,
+    "uptimeSec": 41,
+    "totalRequests": 328,
+    "totalErrors": 0,
+    "errorRate": 0,
+    "note": "工具调用率/空结果合规/幻觉率为评测集指标，由 scripts/w7-agent-eval.mts 复测（W7 已 100%）"
+  },
+  "collection": {
+    "dayTotal": 0,
+    "daySuccess": 0,
+    "dayRate": 100,
+    "dayTier": "无数据",
+    "last24hTotal": 0,
+    "last24hSuccess": 0,
+    "last24hRate": 100,
+    "last24hTier": "无数据",
+    "thresholds": {
+      "target": 95,
+      "grayWatch": 90,
+      "alert": 80
+    }
+  },
+  "redirect": {
+    "dayTotal": 26,
+    "daySuccess": 21,
+    "dayFailed": 5,
+    "successRate": 80.77
+  },
+  "redirectTopPlatforms": [
+    {
+      "platform": "deepseek",
+      "count": 21
+    }
+  ],
+  "summary": {
+    "collectionAlert": false,
+    "agentHealthy": true,
+    "observationOnly": "转化类指标为灰度观察项（非硬门禁）；采集成功率三口径达标情况见 collection 字段"
+  }
+}

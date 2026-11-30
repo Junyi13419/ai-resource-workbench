@@ -1,11 +1,12 @@
-// /api/* → 后端 3000 的转发兜底路由
+// /api/* → 后端的转发兜底路由
 // 背景：Nuxt 3.21 下 devServer.proxy 未生效（请求被 Nuxt 路由捕获返回 404），
 // 本 catch-all server route 在 dev 与 build 后均生效，SSE 走 ReadableStream 流式转发。
 // 实现要点：不走 h3 的 readBody/event.headers（Web Headers 封装在部分版本下
 // Object.entries 为空、parseAs 行为不稳定），直接操作 node req/res 拿原始流。
+// W8 生产加固：后端地址支持 BACKEND_ORIGIN 环境变量注入（默认本机 3000）。
 import { defineEventHandler, getRequestURL } from 'h3';
 
-const BACKEND = 'http://127.0.0.1:3000';
+const BACKEND = process.env.BACKEND_ORIGIN ?? 'http://127.0.0.1:3000';
 
 // hop-by-hop / 由 fetch 自动计算的头，转发时剔除
 // （content-length 必须剔除，否则与实际转发 body 长度不一致）

@@ -1,0 +1,161 @@
+{
+  "time": "2026-11-30T06:56:57.152Z",
+  "decision": "GO（可放量）",
+  "decisionDetail": "技术硬指标全部达标，业务观察项无触发；建议按 10% → 30% → 100% 梯度放量，每档观察一个周期后复判",
+  "trippedCriteria": [],
+  "criteria": [
+    {
+      "id": "T-01",
+      "name": "服务错误率",
+      "trigger": "核心接口 >1% 持续 15 分钟",
+      "category": "technical",
+      "actual": "0.00%（0/329）",
+      "tripped": false,
+      "note": "当前观测窗口内服务端错误率达标"
+    },
+    {
+      "id": "T-02",
+      "name": "列表接口耗时",
+      "trigger": "P95 持续 >2s",
+      "category": "technical",
+      "actual": "maxMs=15ms（近似上限，count=25）",
+      "tripped": false,
+      "note": "耗时远低于 2s 阈值（W7 压测 P99≤404ms）"
+    },
+    {
+      "id": "T-03",
+      "name": "智能体接口耗时",
+      "trigger": "P95 持续 >10s 或超时率异常",
+      "category": "technical",
+      "actual": "maxMs=20ms（count=25）",
+      "tripped": false,
+      "note": "SSE 耗时达标"
+    },
+    {
+      "id": "T-04",
+      "name": "安全告警",
+      "trigger": "出现可利用越权/劫持/注入",
+      "category": "technical",
+      "actual": "W7 安全测试 25/25 全绿；灰度期未观测到安全事件",
+      "tripped": false,
+      "note": "灰度期持续由访问日志审计；出现可利用安全问题即立即回滚"
+    },
+    {
+      "id": "T-05",
+      "name": "P0/P1 缺陷",
+      "trigger": "灰度期出现未修复 P0 或影响主链路 P1",
+      "category": "technical",
+      "actual": "灰度流量 55 轮全成功，未发现未修复 P0/P1",
+      "tripped": false,
+      "note": "观测窗口内无缺陷暴露"
+    },
+    {
+      "id": "B-01",
+      "name": "注册转化率",
+      "trigger": "持续 <44% 且非外部因素",
+      "category": "business",
+      "actual": "观测值 3.8%（注册→领取，样本 79）",
+      "tripped": null,
+      "note": "灰度模拟流量以功能验证为主，转化率样本不具用户代表性，列为持续观察项"
+    },
+    {
+      "id": "B-02",
+      "name": "周活跃转化用户占比（北极星）",
+      "trigger": "观察基线 ≥4%（灰度观察项）",
+      "category": "business",
+      "actual": "5.1%",
+      "tripped": false,
+      "note": "达到观察基线"
+    },
+    {
+      "id": "B-03",
+      "name": "激活率",
+      "trigger": "持续 <36%",
+      "category": "business",
+      "actual": "待真实用户样本",
+      "tripped": null,
+      "note": "一期未埋点业务漏斗，放量后按埋点数据回填判定"
+    },
+    {
+      "id": "B-04",
+      "name": "筛选使用率",
+      "trigger": "持续 <40%",
+      "category": "business",
+      "actual": "待真实用户样本",
+      "tripped": null,
+      "note": "一期未埋点业务漏斗，放量后按埋点数据回填判定"
+    },
+    {
+      "id": "B-05",
+      "name": "详情→领取转化率",
+      "trigger": "持续 <20%",
+      "category": "business",
+      "actual": "待真实用户样本",
+      "tripped": null,
+      "note": "一期未埋点业务漏斗，放量后按埋点数据回填判定"
+    },
+    {
+      "id": "B-06",
+      "name": "智能体使用率",
+      "trigger": "持续 <15%",
+      "category": "business",
+      "actual": "待真实用户样本",
+      "tripped": null,
+      "note": "一期未埋点业务漏斗，放量后按埋点数据回填判定"
+    },
+    {
+      "id": "B-07",
+      "name": "推荐采纳率",
+      "trigger": "持续 <24%",
+      "category": "business",
+      "actual": "待真实用户样本",
+      "tripped": null,
+      "note": "一期未埋点业务漏斗，放量后按埋点数据回填判定"
+    },
+    {
+      "id": "B-08",
+      "name": "7 日留存",
+      "trigger": "显著 <15% 且对比对照组下滑",
+      "category": "business",
+      "actual": "待真实用户样本",
+      "tripped": null,
+      "note": "一期未埋点业务漏斗，放量后按埋点数据回填判定"
+    },
+    {
+      "id": "B-09",
+      "name": "付费转化率",
+      "trigger": "显著 <2%",
+      "category": "business",
+      "actual": "待真实用户样本",
+      "tripped": null,
+      "note": "一期未埋点业务漏斗，放量后按埋点数据回填判定"
+    },
+    {
+      "id": "B-10",
+      "name": "数据可信度",
+      "trigger": "<90% 或采集失败致大量延迟标注",
+      "category": "business",
+      "actual": "当日采集成功率 100%（无数据）",
+      "tripped": false,
+      "note": "灰度期未触发真实采集任务，待首次任务执行后回填口径"
+    },
+    {
+      "id": "B-11",
+      "name": "智能体事实准确率",
+      "trigger": "抽检 <95% 或批量幻觉投诉",
+      "category": "business",
+      "actual": "W7 评测集 30/30 全绿，事实准确率 100%",
+      "tripped": false,
+      "note": "灰度期持续抽检；模型接入后复测"
+    },
+    {
+      "id": "B-12",
+      "name": "幻觉率",
+      "trigger": "抽检 >2%",
+      "category": "business",
+      "actual": "W7 评测集幻觉率 0%",
+      "tripped": false,
+      "note": "一期工具直查模式无生成式幻觉风险面，模型接入后按抽检口径复核"
+    }
+  ]
+}

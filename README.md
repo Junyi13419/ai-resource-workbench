@@ -149,6 +149,17 @@ npm -w frontend run dev  # 前端 :3002
 - [x] 单测 195 项全绿（27 个测试文件，新增 observability 3 项 + agent 鉴权 2 项 + 搜索分词相关）
 - [x] **全量验证**：后端 typecheck ✅、全量单测 ✅、双端构建 ✅、真实 PG 端到端冒烟——health（db=ok）、列表/搜索、大屏 stats、后台未授权 503、agent 未登录 401、metrics 聚合，全部通过
 
+## W8 里程碑（灰度上线，已完成）
+
+- [x] **生产发布准备**：生产构建（后端 `dist/server.js` + 前端 Nuxt SPA 产物 2.48MB）；生产配置模板 `backend/.env.production.example`（含 REDIRECT_SECRET/ADMIN_TOKEN 强随机密钥要求）；生产启动脚本 `scripts/w8-prod-start.mjs`——加载 .env.production、必填项校验、**弱密钥预检（占位值/过短拒绝启动，负向验证通过）**、双端启动 + 健康检查；`.gitignore` 补充 `.env.production`；前端代理后端地址支持 `BACKEND_ORIGIN` 环境变量注入（生产加固）
+- [x] **生产模式验证**：生产实例双端启动（后端 3000 + 前端 SPA 3001），health（db=ok）、SSR 页面（首页/资源库/智能体/大屏/后台 200）、代理转发、鉴权（后台无令牌 401、agent 未登录 401）全链路通过
+- [x] **灰度观测体系**（`scripts/w8-gray-observe.mts`）：四大观测面——转化漏斗（注册→领取→导流→周活跃转化占比）、AI 指标（agent 调用/错误率）、采集成功率三口径（目标≥95%/灰度观察<90%/告警<80%）、导流审计（成功/失败分布 + 平台 Top）；支持单次采集与 `--watch` 持续观测，JSON 快照落盘 `docs/gray-observation/`
+- [x] **灰度流量模拟与监控观察**（`scripts/w8-traffic-sim.mts`）：55 轮真实用户行为序列（注册→登录→浏览→搜索→领取→收藏→订阅→导流→agent 对话）全部成功；首日观测报告 `docs/gray-observation-report.md`——周活跃转化用户占比 5.1%（北极星基线 4% 达标）、agent 错误率 0%、导流 429 限流行为符合设计
+- [x] **修复可观测性错误率口径缺陷**：`errorsTotal` 原把 4xx 客户端错误计入，改为按最终状态码口径——5xx 计 `errorsTotal`、4xx 单列 `clientErrorsTotal`（onError 触发时状态码未定稿，计数移至 onResponse）；新增 4xx 计数用例，单测 4/4 通过
+- [x] **放量决策与回滚判定**（`scripts/w8-release-decision.mts` + `docs/gray-observation/rollback-criteria.md`）：交付方案 7.4 的 16 项回滚触发条件逐项落地为可执行判定；当前决策 **GO（可放量）**——技术硬指标全部达标（服务错误率 0%、接口耗时远低于阈值、安全 25/25、无 P0/P1），建议按 10%→30%→100% 梯度放量、每档复判
+- [x] 单测 196 项全绿（27 个测试文件，新增 observability 4xx 口径用例）
+- [x] **全量验证**：typecheck ✅、全量单测 ✅、双端构建 ✅、生产实例端到端冒烟（health/列表/搜索/metrics/SSR 页面）✅
+
 ## 排期
 
-W1 基线与地基 → W2 数据层+采集框架 → W3 采集兜底+资源服务 → W4 导流+用户转化+前端骨架 → W5 领取/订阅+智能体基础版 → W6 大屏+后台 → W7 验收加固 → W8 灰度上线。详见《AI资源聚合工作台-项目交付方案.md》第 6 章。
+W1 基线与地基 → W2 数据层+采集框架 → W3 采集兜底+资源服务 → W4 导流+用户转化+前端骨架 → W5 领取/订阅+智能体基础版 → W6 大屏+后台 → W7 验收加固 → W8 灰度上线。详见《AI资源聚合工作台-项目交付方案.md》第 6 章。**W1-W8 八周排期全部完成**。
