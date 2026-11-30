@@ -12,4 +12,8 @@ collect:
   backoffDelaysMs: [60000, 300000, 1800000]
   requestTimeoutMs: 30000
   schedulerIntervalMs: 60000
+# 导流配置（拍板 A-5：免登录导流日额度 20 次；secret 必须 env 注入）
+redirect:
+  dailyLimit: 20
+  tokenTtlDays: 7
 logLevel: info

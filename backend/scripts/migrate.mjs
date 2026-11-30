@@ -16,7 +16,7 @@ const direction = process.argv[2] === 'down' ? ['down'] : [];
 
 const child = spawn(
   'node-pg-migrate',
-  ['-m', 'src/db/migrations', '-u', databaseUrl, ...direction],
+  [direction[0] ?? 'up', '-m', 'src/db/migrations', ...direction.slice(1)],
   { stdio: 'inherit', shell: true }
 );
 

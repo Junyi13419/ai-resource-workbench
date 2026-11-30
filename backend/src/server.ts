@@ -13,6 +13,9 @@ async function main() {
   const config = loadConfig();
   const app = Fastify({
     logger: { level: config.logLevel },
+    // 导流 Token 作为路径参数（base64url 载荷 + HMAC 签名），超过默认 100 上限；
+    // Fastify 5 推荐经 routerOptions 传入（v6 将移除顶层 maxParamLength）。
+    routerOptions: { maxParamLength: 256 },
   });
 
   // 一期 15 家真实平台采集链注册（W3）：显式注册链，自检与采集解析均可见

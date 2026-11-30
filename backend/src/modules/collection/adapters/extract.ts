@@ -129,12 +129,19 @@ export function extractItems(html: string, selectors: SelectorConfig, baseUrl: s
   if (selectors.item) {
     $(selectors.item).each((_, el) => {
       const $el = $(el);
-      const url = resolveUrl(
-        selectors.url ? $el.find(selectors.url).first().attr('href') : $el.find('a').first().attr('href'),
-        baseUrl,
-      );
+      // url：优先项内 url 选择器 / 项内首个 a；item 本身是 a 时取自身 href（卡片型平台）
+      const rawUrl =
+        selectors.url
+          ? $el.find(selectors.url).first().attr('href') ?? ($el.is('a') ? $el.attr('href') : undefined)
+          : $el.find('a').first().attr('href') ?? ($el.is('a') ? $el.attr('href') : undefined);
+      const url = resolveUrl(rawUrl, baseUrl);
       if (!url) return;
-      const title = selectors.title ? $el.find(selectors.title).first().text().trim() : '';
+      // title：配置了 title 选择器则取项内文本；item 本身是 a 时取自身文本（模型名/文档名）
+      const title = selectors.title
+        ? $el.find(selectors.title).first().text().trim()
+        : $el.is('a')
+          ? $el.text().trim()
+          : '';
       const summary = selectors.summary ? $el.find(selectors.summary).first().text().trim() : '';
       const tags = selectors.tags
         ? $el.find(selectors.tags).map((_, t) => $(t).text().trim()).get().filter(Boolean)

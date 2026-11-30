@@ -28,7 +28,32 @@ const FIXTURE = `
   </li>
 </ul>`;
 
+const CARD_FIXTURE = `
+<div class="grid">
+  <a class="motion_card" href="/models/deepseek-ai%2FDeepSeek-V4.1-Flash">
+    <div class="cat">DeepSeek 对话</div>
+    <div class="meta">deepseek-ai/DeepSeek-V4.1-Flash 发布时间: 2026年09月10日</div>
+    <div class="desc">升级版本，原生支持图像</div>
+  </a>
+  <a class="motion_card" href="/models/MiniMaxAI%2FMiniMax-H3">
+    <div class="cat">MiniMax 视频</div>
+    <div class="meta">MiniMaxAI/MiniMax-H3 发布时间: 2026年10月01日</div>
+  </a>
+</div>`;
+
 describe('extractItems（L2/L3 共用结构化提取）', () => {
+  it('item 本身为 <a> 卡片时取自身 href 与文本（SSR 卡片型平台）', () => {
+    const items = extractItems(
+      CARD_FIXTURE,
+      { item: 'a.motion_card' },
+      'https://platform.com/models',
+    );
+    expect(items).toHaveLength(2);
+    expect(items[0].sourceUrl).toBe('https://platform.com/models/deepseek-ai%2FDeepSeek-V4.1-Flash');
+    // item 为 a 且未配 title 选择器时，标题取链接自身文本
+    expect(items[0].title).toContain('DeepSeek-V4.1-Flash');
+  });
+
   it('按 item 选择器提取并映射 title/url/summary/tags/deadline', () => {
     const items = extractItems(FIXTURE, {
       item: 'li.item',

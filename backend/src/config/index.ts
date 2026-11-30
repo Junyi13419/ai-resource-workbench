@@ -28,11 +28,20 @@ export interface CollectConfig {
   /** 调度器轮询间隔（毫秒） */
   schedulerIntervalMs: number;
 }
+export interface RedirectConfig {
+  /** HMAC 签名密钥（env 注入，不落库不落 YAML 默认值） */
+  secret: string;
+  /** 单用户/单 IP 日导流额度（拍板 A-5：20 次/日） */
+  dailyLimit: number;
+  /** 导流 Token 有效期（天） */
+  tokenTtlDays: number;
+}
 export interface AppConfig {
   server: ServerConfig;
   database: DatabaseConfig;
   redis: RedisConfig;
   collect: CollectConfig;
+  redirect: RedirectConfig;
   logLevel: string;
 }
 
@@ -46,6 +55,11 @@ const DEFAULTS: AppConfig = {
     requestTimeoutMs: 30_000,
     schedulerIntervalMs: 60_000,
   },
+  redirect: {
+    secret: '',
+    dailyLimit: 20,
+    tokenTtlDays: 7,
+  },
   logLevel: 'info',
 };
 
@@ -54,6 +68,7 @@ type RawFileConfig = Partial<{
   database: Partial<DatabaseConfig>;
   redis: Partial<RedisConfig>;
   collect: Partial<CollectConfig>;
+  redirect: Partial<RedirectConfig>;
   logLevel: string;
 }>;
 
@@ -92,6 +107,13 @@ export function loadConfig(): AppConfig {
       ),
       schedulerIntervalMs: Number(
         env.COLLECT_SCHEDULER_INTERVAL_MS ?? fileCfg.collect?.schedulerIntervalMs ?? DEFAULTS.collect.schedulerIntervalMs,
+      ),
+    },
+    redirect: {
+      secret: env.REDIRECT_SECRET ?? fileCfg.redirect?.secret ?? DEFAULTS.redirect.secret,
+      dailyLimit: Number(env.REDIRECT_DAILY_LIMIT ?? fileCfg.redirect?.dailyLimit ?? DEFAULTS.redirect.dailyLimit),
+      tokenTtlDays: Number(
+        env.REDIRECT_TOKEN_TTL_DAYS ?? fileCfg.redirect?.tokenTtlDays ?? DEFAULTS.redirect.tokenTtlDays,
       ),
     },
     logLevel: env.LOG_LEVEL ?? fileCfg.logLevel ?? DEFAULTS.logLevel,
