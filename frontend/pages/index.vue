@@ -1,7 +1,7 @@
 <template>
   <section class="home">
     <div class="hero">
-      <h2>AI 资源聚合工作台</h2>
+      <h2>全网AI资源聚合平台社区•神☯机SHENJI</h2>
       <p class="desc">聚合 LLM、生图、语音、3D 等 AI 资源，一站式检索、筛选与导流跳转。</p>
       <div class="hero-actions">
         <NuxtLink to="/resources" class="btn btn-primary">进入资源库</NuxtLink>

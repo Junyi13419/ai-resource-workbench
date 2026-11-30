@@ -2,7 +2,7 @@
   "name": "ai-resource-workbench",
   "version": "0.1.0",
   "private": true,
-  "description": "AI 资源聚合工作台 —— 全形态 MVP（W1 基线与地基）",
+  "description": "全网AI资源聚合平台社区•神☯机SHENJI —— 全形态 MVP（W1 基线与地基）",
   "workspaces": [
     "backend",
     "frontend"

@@ -4,7 +4,7 @@ export default defineNuxtConfig({
   ssr: true,
   app: {
     head: {
-      title: 'AI 资源聚合工作台',
+      title: '全网AI资源聚合平台社区•神☯机SHENJI',
       htmlAttrs: { lang: 'zh-CN' },
     },
   },

@@ -2,7 +2,7 @@
 
 ## 一、这是什么
 
-按参考站（`ghh4ex.kicp.fun` 智慧基地运营管理系统）的整体框架 1:1 复刻、业务替换为「AI 资源聚合工作台」的数据大屏，并提供**真·实时数据版**。
+按参考站（`ghh4ex.kicp.fun` 智慧基地运营管理系统）的整体框架 1:1 复刻、业务替换为「全网AI资源聚合平台社区•神☯机SHENJI」的数据大屏，并提供**真·实时数据版**。
 
 - 静态框架版：`demo-site/screen.html`（内置真实数据导出快照，无后端依赖）
 - **实时数据版**：`demo-site/screen-live.html`（= `frontend/public/screen-live.html`），从真实后端 API 拉取数据，30 秒轮询

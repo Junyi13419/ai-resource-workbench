@@ -3,8 +3,8 @@
     <header class="header">
       <div class="header-inner">
         <NuxtLink to="/" class="brand">
-          <span class="brand-mark">AI</span>
-          <span class="brand-text">资源聚合工作台</span>
+          <span class="brand-mark">神</span>
+          <span class="brand-text">全网AI资源聚合平台社区•神☯机SHENJI</span>
         </NuxtLink>
         <nav class="nav">
           <NuxtLink to="/" class="nav-link">首页</NuxtLink>
@@ -28,7 +28,7 @@
       <NuxtPage />
     </main>
     <footer class="footer">
-      <span>AI 资源聚合工作台 · MVP</span>
+      <span>全网AI资源聚合平台社区•神☯机SHENJI · MVP</span>
     </footer>
   </div>
 </template>

@@ -6,7 +6,7 @@ const f=document.createElement('iframe');f.style.cssText='width:1920px;height:10
 f.src='../demo-site/screen.html';document.body.appendChild(f);
 f.onload=()=>{const d=f.contentDocument;setTimeout(()=>{
   // 静态结构
-  log('顶部标题',d.querySelector('.h-title')?.textContent.includes('AI 资源聚合工作台'));
+  log('顶部标题',d.querySelector('.h-title')?.textContent.includes('全网AI资源聚合平台社区•神☯机SHENJI'));
   log('导航Tab 5个',d.querySelectorAll('.nav-tab').length===5,'实际='+d.querySelectorAll('.nav-tab').length);
   log('大数字卡 3个',d.querySelectorAll('.big-card').length===3);
   log('平台排行 5行',d.querySelectorAll('.rank-row').length===5,'实际='+d.querySelectorAll('.rank-row').length);

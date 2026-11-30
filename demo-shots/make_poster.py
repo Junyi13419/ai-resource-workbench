@@ -61,7 +61,7 @@ d = ImageDraw.Draw(canvas)
 # 顶部 header
 d.rectangle([0, 0, CANVAS_W, HEADER_H], fill="#16283c")
 d.rectangle([0, HEADER_H - 5, CANVAS_W, HEADER_H], fill="#f0b429")
-d.text((PAD + 6, 30), "AI 资源聚合工作台 · 全站效果图", font=font_title, fill="#ffffff")
+d.text((PAD + 6, 30), "全网AI资源聚合平台社区•神☯机SHENJI · 全站效果图", font=font_title, fill="#ffffff")
 d.text((PAD + 8, 92), "演示站实景截图 · 数据取自项目数据库真实种子（15 平台 / 7 资源）", font=font_sub, fill="#c8d3de")
 
 y = HEADER_H + 20

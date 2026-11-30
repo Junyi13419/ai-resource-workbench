@@ -1,5 +1,5 @@
 /**
- * AI 资源聚合工作台 · 纯静态演示站
+ * 全网AI资源聚合平台社区•神☯机SHENJI · 纯静态演示站
  * 数据取自项目数据库真实种子数据（2026-11-30 导出），全部交互在浏览器本地完成。
  * 无后端依赖，便于公网静态托管演示。
  */
@@ -104,7 +104,7 @@ function pageHome(el) {
   el.innerHTML = `
     <section class="home">
       <div class="hero">
-        <h1>AI 资源聚合工作台</h1>
+        <h1>全网AI资源聚合平台社区•神☯机SHENJI</h1>
         <p class="desc">聚合 LLM、生图、语音、3D 等 AI 资源，一站式检索、筛选与导流跳转。覆盖 15 家主流平台，让好资源不再难找。</p>
         <div class="hero-actions">
           <a href="#/resources" class="btn btn-primary">进入资源库 →</a>

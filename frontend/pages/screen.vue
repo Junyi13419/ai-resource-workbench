@@ -158,7 +158,7 @@ const cards = computed(() => {
   <div class="screen-wrap">
     <div class="screen-stage" :style="{ width: '1920px', height: '1080px' }">
       <header class="screen-head">
-        <h1>AI 资源聚合工作台 · 数据大屏</h1>
+        <h1>全网AI资源聚合平台社区•神☯机SHENJI · 数据大屏</h1>
         <span class="head-time">{{ updatedAt || '—' }}</span>
       </header>
 
