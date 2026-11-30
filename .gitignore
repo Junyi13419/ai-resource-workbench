@@ -10,3 +10,4 @@ dist/
 coverage/
 .screen-keepalive.lock
 .cloudtmp/
+deploy-instabox/data.json
