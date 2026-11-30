@@ -24,6 +24,9 @@ function createFakeStore(): ResourceStore & { listCalls: unknown[] } {
     async listTags() {
       return [{ tag: 'llm', count: 3 }];
     },
+    async listPlatforms() {
+      return [{ id: 1, name: 'DeepSeek', kind: 'llm_token' }];
+    },
   };
 }
 
@@ -91,6 +94,15 @@ describe('resources 路由（W3 资源服务）', () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/resources/tags?limit=10' });
     expect(res.statusCode).toBe(200);
     expect(res.json().tags).toEqual([{ tag: 'llm', count: 3 }]);
+  });
+
+  it('GET /api/v1/platforms 返回启用平台精简列表', async () => {
+    const store = createFakeStore();
+    const app = await buildApp(store);
+
+    const res = await app.inject({ method: 'GET', url: '/api/v1/platforms' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().items).toEqual([{ id: 1, name: 'DeepSeek', kind: 'llm_token' }]);
   });
 
   it('GET /api/v1/resources/semantic 一期降级返回空与提示', async () => {

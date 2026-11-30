@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { loadConfig } from '../../config/index.js';
+import { verifyAuthToken } from '../user/token.js';
 import { createRedirectToken, verifyRedirectToken } from './token.js';
 import { createPgRedirectStore, type RedirectStore } from './store.js';
 
@@ -54,6 +55,35 @@ export function createRedirectPlugin(store: RedirectStore) {
       },
     );
 
+    /** 额度查询：GET /api/v1/redirect/quota
+     * 登录用户按 user_id 维度统计，免登录按 client_ip（拍板 A-5）。
+     * 静态路径需注册在 /:token 动态路由之前。 */
+    app.get('/api/v1/redirect/quota', async (req, reply) => {
+      const since = new Date(new Date().setHours(0, 0, 0, 0));
+      const auth = req.headers.authorization;
+      let userId: number | null = null;
+
+      if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
+        try {
+          userId = verifyAuthToken(auth.slice('Bearer '.length), cfg.secret).userId;
+        } catch {
+          // 令牌无效时按免登录维度统计
+        }
+      }
+
+      const used = await store.countTodayRedirects(
+        { userId, clientIp: req.ip ?? '' },
+        since,
+      );
+      return {
+        dailyLimit: cfg.dailyLimit,
+        used,
+        remaining: Math.max(cfg.dailyLimit - used, 0),
+        dimension: userId !== null ? 'user' : 'ip',
+        resetAt: since.toISOString(),
+      };
+    });
+
     /** 跳转：GET /api/v1/redirect/:token（验签 → 额度 → 审计 → 302）
      * 注意：maxParamLength 为服务级选项（Fastify 构造时设置，见 server.ts），
      * base64url 载荷 + HMAC 签名整体可能超过默认 100。 */
@@ -66,14 +96,23 @@ export function createRedirectPlugin(store: RedirectStore) {
         return reply.code(400).send({ error: `导流 Token 校验失败：${(err as Error).message}` });
       }
 
-      // 日额度：免登录按 client_ip 计（拍板 A-5），登录用户按 user_id 计
+      // 日额度：登录用户按 user_id 计，免登录按 client_ip 计（拍板 A-5）
       const clientIp = req.ip ?? '';
+      let userId: number | null = null;
+      const auth = req.headers.authorization;
+      if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
+        try {
+          userId = verifyAuthToken(auth.slice('Bearer '.length), cfg.secret).userId;
+        } catch {
+          // 令牌无效时按免登录维度统计
+        }
+      }
       const since = new Date(new Date().setHours(0, 0, 0, 0));
-      const used = await store.countTodayRedirects({ userId: null, clientIp }, since);
+      const used = await store.countTodayRedirects({ userId, clientIp }, since);
       if (used >= cfg.dailyLimit) {
         await store.writeAudit({
           token,
-          userId: null,
+          userId,
           clientIp,
           targetUrl: payload.targetUrl,
           platformId: payload.platformId,
@@ -84,7 +123,7 @@ export function createRedirectPlugin(store: RedirectStore) {
 
       await store.writeAudit({
         token,
-        userId: null,
+        userId,
         clientIp,
         targetUrl: payload.targetUrl,
         platformId: payload.platformId,

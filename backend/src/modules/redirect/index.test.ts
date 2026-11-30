@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRedirectPlugin } from './index.js';
 import { createRedirectToken, type RedirectTokenPayload } from './token.js';
+import { createAuthToken } from '../user/token.js';
 import type { RedirectStore } from './store.js';
 
 const SECRET = 'test-redirect-secret';
@@ -166,5 +167,60 @@ describe('redirect 路由（W4 导流中间层）', () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/redirect/audit?limit=10' });
     expect(res.statusCode).toBe(200);
     expect(res.json().audits).toHaveLength(1);
+  });
+
+  it('GET /quota 免登录按 ip 维度返回额度（拍板 A-5）', async () => {
+    const { store, state } = createFakeStore();
+    state.count = 3;
+    const app = await buildApp(store);
+
+    const res = await app.inject({ method: 'GET', url: '/api/v1/redirect/quota' });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.dailyLimit).toBe(2);
+    expect(body.used).toBe(3);
+    expect(body.remaining).toBe(0);
+    expect(body.dimension).toBe('ip');
+  });
+
+  it('GET /quota 登录用户按 user 维度返回额度', async () => {
+    const { store, state } = createFakeStore();
+    state.count = 1;
+    const app = await buildApp(store);
+    const authToken = createAuthToken(
+      { userId: 5, username: 'tester', exp: Math.floor(Date.now() / 1000) + 3600 },
+      SECRET,
+    );
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/redirect/quota',
+      headers: { authorization: `Bearer ${authToken}` },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.dimension).toBe('user');
+    expect(body.used).toBe(1);
+    expect(body.remaining).toBe(1);
+  });
+
+  it('GET /:token 登录用户跳转时按 user_id 维度计数并落审计', async () => {
+    const { store, state } = createFakeStore();
+    state.count = 0;
+    const app = await buildApp(store);
+    const target = 'https://platform.example.com/activity/1';
+    const token = issueToken({ platformId: 7, targetUrl: target });
+    const authToken = createAuthToken(
+      { userId: 9, username: 'jumper', exp: Math.floor(Date.now() / 1000) + 3600 },
+      SECRET,
+    );
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/v1/redirect/${token}`,
+      headers: { authorization: `Bearer ${authToken}` },
+    });
+    expect(res.statusCode).toBe(302);
+    expect(state.audits[0]).toMatchObject({ userId: 9, status: 'success' });
   });
 });

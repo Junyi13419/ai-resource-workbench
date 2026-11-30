@@ -87,6 +87,12 @@ export function createResourcesPlugin(store: ResourceStore) {
       return { tags };
     });
 
+    /** 平台列表：GET /api/v1/platforms（启用平台，前端筛选下拉） */
+    app.get('/api/v1/platforms', async () => {
+      const items = await store.listPlatforms();
+      return { items };
+    });
+
     /** 语义检索：GET /api/v1/resources/semantic?q=（一期 embedding 未写入，返回空并提示） */
     app.get<{ Querystring: { q?: string; limit?: string } }>('/api/v1/resources/semantic', async (req, reply) => {
       const q = req.query.q?.trim();

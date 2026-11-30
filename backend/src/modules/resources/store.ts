@@ -67,6 +67,8 @@ export interface ResourceStore {
   semanticSearch(embedding: number[], limit: number): Promise<ResourceRow[]>;
   /** 标签聚合：published 资源标签频次 Top N */
   listTags(limit: number): Promise<Array<{ tag: string; count: number }>>;
+  /** 平台列表：启用平台的精简信息（前端筛选下拉用） */
+  listPlatforms(): Promise<Array<{ id: number; name: string; kind: string }>>;
 }
 
 /** PG 实现 */
@@ -194,6 +196,13 @@ export function createPgResourceStore(q: { query: typeof query } = { query }): R
         [Math.min(Math.max(limit, 1), 100)],
       );
       return res.rows.map((row) => ({ tag: row.tag, count: Number(row.count) }));
+    },
+
+    async listPlatforms() {
+      const res = await q.query<{ id: string; name: string; kind: string }>(
+        `SELECT id, name, kind FROM platform WHERE enabled ORDER BY kind, name`,
+      );
+      return res.rows.map((row) => ({ id: Number(row.id), name: row.name, kind: row.kind }));
     },
   };
 }
