@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><style>html,body{margin:0;background:#02060f;overflow:hidden}</style></head><body>
+<iframe id="f" src="../demo-site/screen.html" style="width:1920px;height:1080px;border:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)"></iframe>
+<script>
+document.getElementById('f').onload=()=>setTimeout(()=>{
+  const d=document.getElementById('f').contentDocument;
+  d.querySelector('[data-pf="智谱 GLM"]').click();
+},500);
+</script></body></html>

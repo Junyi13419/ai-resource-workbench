@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><body><pre id="r">RUNNING</pre>
+<script>
+const out=[];
+function log(n,ok,extra=''){out.push((ok?'PASS':'FAIL')+'  '+n+(extra?' -> '+extra:''))}
+// 在 iframe 中加载真实大屏，等待渲染后触发点击并读取结果
+const f=document.createElement('iframe');f.style.cssText='width:1920px;height:1080px;border:0';
+f.src='../demo-site/screen.html';document.body.appendChild(f);
+f.onload=()=>{
+  const d=f.contentDocument,w=f.contentWindow;
+  setTimeout(()=>{
+    // 静态走查
+    log('三栏布局',!!d.querySelector('.cols')&&d.querySelectorAll('.col').length===2||!!d.querySelector('.center'));
+    log('KPI 指标卡 4 个',d.querySelectorAll('.kpi').length===4,'实际='+d.querySelectorAll('.kpi').length);
+    log('平台列表 8 行',d.querySelectorAll('[data-pf]').length===8,'实际='+d.querySelectorAll('[data-pf]').length);
+    log('Tab 4 个',d.querySelectorAll('#heroTabs .hero-stat').length===4);
+    // 动效走查：触发平台下钻
+    d.querySelector('[data-pf="DeepSeek"]').click();
+    const shown=d.getElementById('drill').classList.contains('show');
+    const title=d.getElementById('drillTitle').textContent;
+    const items=d.querySelectorAll('.drill-item').length;
+    log('平台下钻触发浮层',shown,title);
+    log('下钻返回真实资源',items===1,'条数='+items+' / '+d.querySelector('.drill-item .t')?.textContent);
+    // 关闭
+    d.getElementById('drillClose').click();
+    log('关闭浮层',!d.getElementById('drill').classList.contains('show'));
+    // 标签下钻
+    d.querySelector('[data-tag="LLM"]').click();
+    log('标签下钻 LLM',d.querySelectorAll('.drill-item').length===3,'条数='+d.querySelectorAll('.drill-item').length);
+    d.getElementById('drillClose').click();
+    // 领取方式下钻
+    d.querySelector('[data-claim="free"]').click();
+    log('领取方式下钻 免费',d.querySelectorAll('.drill-item').length===4,'条数='+d.querySelectorAll('.drill-item').length);
+    d.getElementById('drillClose').click();
+    // Tab 切换
+    d.querySelector('[data-tab="claim"]').click();
+    log('Tab 切换高亮',d.querySelector('[data-tab="claim"]').classList.contains('active'));
+    log('Tab 联动标题',d.querySelector('.hero-caption .t').textContent.includes('领取方式'),d.querySelector('.hero-caption .t').textContent);
+    // 缩放铺满
+    log('缩放铺满无黑边',d.getElementById('stage').style.transform.includes('scale('),d.getElementById('stage').style.transform);
+    document.getElementById('r').textContent=out.join('\n');
+  },700);
+};
+</script></body></html>
