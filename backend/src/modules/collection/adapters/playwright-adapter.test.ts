@@ -46,4 +46,25 @@ describe('PlaywrightAdapter（L3 渲染兜底）', () => {
     ).rejects.toThrow('浏览器启动失败');
     expect(h.close).toHaveBeenCalled();
   });
+
+  it('配置 next 分页时渲染多页并跨页去重', async () => {
+    // 清零历史用例的调用计数
+    h.goto.mockClear();
+    h.content.mockReset();
+    h.content.mockResolvedValueOnce(
+      '<ul><li class="item"><a href="/r/1">渲染A</a></li></ul><a class="next" href="/list?page=2">下一页</a>',
+    );
+    h.content.mockResolvedValueOnce(
+      '<ul><li class="item"><a href="/r/1">渲染A重复</a></li><li class="item"><a href="/r/2">渲染B</a></li></ul>',
+    );
+    const adapter = new PlaywrightAdapter(
+      'demo',
+      'https://platform.com/list',
+      { item: 'li.item', title: 'a', url: 'a' },
+      { mode: 'next', nextSelector: 'a.next', maxPages: 3 },
+    );
+    const items = await adapter.collect({ taskType: 'full', requestTimeoutMs: 10_000 });
+    expect(items.map((i) => i.title)).toEqual(['渲染A', '渲染B']);
+    expect(h.goto).toHaveBeenCalledTimes(2);
+  });
 });

@@ -70,7 +70,7 @@ npm -w frontend run dev  # 前端 :3002
 - [x] 单测 24 项全绿（指纹 / 重试 / 适配器 / 采集器 FakeStore）
 - [ ] 真实平台适配器接入（W3 按各平台接口实现并注册，替换框架默认适配器）
 
-## W3 里程碑（采集兜底 + 资源服务，本轮完成采集兜底部分）
+## W3 里程碑（采集兜底 + 资源服务，已完成）
 
 - [x] 三级兜底链架构：L1 接口直采 → L2 cheerio 结构化解析 → L3 Playwright 渲染兜底
 - [x] L1 收紧：HTTP 适配器仅接受 JSON 接口响应，非 JSON 抛错转交 L2/L3 兜底
@@ -81,9 +81,12 @@ npm -w frontend run dev  # 前端 :3002
 - [x] 注册表升级为链注册：显式注册链优先、默认链按 platform.config.collect（listUrl/selectors）构建
 - [x] 采集器接入兜底链：未传覆盖时按注册表链执行，未配置采集链时明确报错
 - [x] 适配器自检路由扩展：返回已注册链 + 默认三级链描述
-- [x] 单测 46 项全绿（10 个测试文件：含 extract / fallback / default-chain / playwright-adapter 新增用例）
-- [ ] 真实平台适配器接入（按各平台 config.collect 配置链）
-- [ ] 资源服务（resources 模块：列表/详情/搜索/标签）
+- [x] **采集分页（W3）**：next 模式（nextSelector 翻页）/ url 模式（{page} 模板翻页），maxPages 上限保护，跨页按 sourceUrl 去重；L1/L2/L3 全链路支持
+- [x] **真实平台接入（W3）**：一期 15 家平台种子（LLM Token 8 + 生图 3 + 语音 2 + 3D/综合 2），TS 种子与 DB 种子迁移同源，启动即注册三级采集链（`/api/v1/collect/adapters` 可见）
+- [x] **资源服务（W3）**：resources 模块——列表（平台/标签/领取方式/地区多维筛选 + 排序 + 分页）、详情、关键词搜索（tsvector+trgm）、标签聚合、语义检索接口契约（一期 embedding 未写入降级提示）
+- [x] 平台种子迁移：`002_seed_platforms`（up/down，ON CONFLICT 幂等）
+- [x] 单测 73 项全绿（13 个测试文件：分页工具/适配器/default-chain/platforms 种子/resources 路由与 Store）
+- [ ] 真实平台选择器校准（联调期按各平台实际页面 DOM 校准 selectors，当前退化为同源链接提取可跑通骨架）
 
 ## 排期
 

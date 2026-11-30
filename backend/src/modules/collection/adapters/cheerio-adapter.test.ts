@@ -37,4 +37,40 @@ describe('CheerioAdapter（L2 结构化解析）', () => {
     const adapter = new CheerioAdapter('demo', 'https://platform.com/list', {});
     await expect(adapter.collect(ctx)).rejects.toThrow('HTTP 500');
   });
+
+  it('配置 next 分页时逐页采集并跨页去重', async () => {
+    const page1 = '<ul><li class="item"><a href="/r/1">A</a></li></ul><a class="next" href="/list?page=2">下一页</a>';
+    const page2 = '<ul><li class="item"><a href="/r/1">A重复</a></li><li class="item"><a href="/r/2">B</a></li></ul>';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-type': 'text/html' }),
+          text: async () => page1,
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-type': 'text/html' }),
+          text: async () => page2,
+        }),
+    );
+    const adapter = new CheerioAdapter(
+      'demo',
+      'https://platform.com/list',
+      { item: 'li.item', title: 'a', url: 'a' },
+      { mode: 'next', nextSelector: 'a.next', maxPages: 3 },
+    );
+    const items = await adapter.collect(ctx);
+    expect(items.map((i) => i.title)).toEqual(['A', 'B']);
+  });
+
+  it('未配置分页时仅采第一页', async () => {
+    mockHtml('<ul><li class="item"><a href="/r/1">A</a></li></ul><a class="next" href="/list?page=2">下一页</a>');
+    const adapter = new CheerioAdapter('demo', 'https://platform.com/list', { item: 'li.item', title: 'a', url: 'a' });
+    const items = await adapter.collect(ctx);
+    expect(items).toHaveLength(1);
+  });
 });

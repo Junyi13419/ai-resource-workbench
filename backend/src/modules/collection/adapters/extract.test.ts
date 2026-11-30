@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { extractItems, fetchHtmlText, parseDeadline } from './extract.js';
+import {
+  buildPageUrl,
+  collectPaged,
+  extractItems,
+  extractNextPageUrl,
+  fetchHtmlText,
+  parseDeadline,
+  DEFAULT_MAX_PAGES,
+} from './extract.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -83,5 +91,67 @@ describe('fetchHtmlText', () => {
   it('非 HTML 内容类型抛错（交由兜底链降级）', async () => {
     mockFetch('application/json', '{}');
     await expect(fetchHtmlText('https://p.com/x', 5000)).rejects.toThrow('期望 HTML');
+  });
+});
+
+describe('extractNextPageUrl（next 模式翻页）', () => {
+  it('按选择器取首个下一页 href 并转绝对链接', () => {
+    const html = '<div class="pagination"><a class="next" href="/list?page=2">下一页</a></div>';
+    expect(extractNextPageUrl(html, 'https://p.com/list?page=1', 'a.next')).toBe('https://p.com/list?page=2');
+  });
+
+  it('无匹配链接返回空串（翻页终止）', () => {
+    expect(extractNextPageUrl('<div>无分页</div>', 'https://p.com/list', 'a.next')).toBe('');
+  });
+});
+
+describe('buildPageUrl（url 模式翻页）', () => {
+  it('模板含 {page} 时替换页码', () => {
+    expect(buildPageUrl('https://api.com/list?page={page}', 3)).toBe('https://api.com/list?page=3');
+  });
+
+  it('模板无 {page} 时追加 page 查询参数', () => {
+    expect(buildPageUrl('https://api.com/list', 2)).toBe('https://api.com/list?page=2');
+  });
+});
+
+describe('collectPaged（分页聚合）', () => {
+  it('逐页采集并跨页按 sourceUrl 去重', async () => {
+    const pages = new Map<string, string>([
+      ['', '<ul><li class="item"><a href="/r/1">A</a></li></ul><a class="next" href="/list?page=2">下一页</a>'],
+      ['https://p.com/list?page=2', '<ul><li class="item"><a href="/r/1">A重复</a></li><li class="item"><a href="/r/2">B</a></li></ul>'],
+    ]);
+    const items = await collectPaged(
+      async (pageUrl) => {
+        const key = pageUrl || '';
+        const html = pages.get(key) ?? '<html></html>';
+        const next = key
+          ? ''
+          : extractNextPageUrl(html, 'https://p.com/list', 'a.next');
+        return { html, pageUrl: key || 'https://p.com/list', nextUrl: next };
+      },
+      { item: 'li.item', title: 'a', url: 'a' },
+      DEFAULT_MAX_PAGES,
+    );
+    expect(items.map((i) => i.title)).toEqual(['A', 'B']);
+  });
+
+  it('翻页次数受 maxPages 上限保护', async () => {
+    let calls = 0;
+    const items = await collectPaged(
+      async (_pageUrl) => {
+        calls++;
+        return {
+          html: `<ul><li class="item"><a href="/r/${calls}">X</a></li></ul><a class="next" href="/list?page=${calls + 1}">下一页</a>`,
+          pageUrl: 'https://p.com/list',
+          nextUrl: `https://p.com/list?page=${calls + 1}`,
+        };
+      },
+      { item: 'li.item', title: 'a', url: 'a' },
+      3,
+    );
+    // 首页 + 2 次翻页 = 3 次抓取
+    expect(calls).toBe(3);
+    expect(items).toHaveLength(3);
   });
 });

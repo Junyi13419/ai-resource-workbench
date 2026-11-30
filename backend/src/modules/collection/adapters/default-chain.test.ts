@@ -11,6 +11,22 @@ describe('buildDefaultChain（默认三级兜底链）', () => {
     expect(chain.map((a) => a.level)).toEqual(['L1', 'L2', 'L3']);
   });
 
+  it('pagination 配置透传给三个适配器', () => {
+    const chain = buildDefaultChain('demo', {
+      collect: {
+        listUrl: 'https://platform.com/list',
+        pagination: { mode: 'next', nextSelector: 'a.next', maxPages: 3 },
+      },
+    });
+    // 构造参数第 4 位为 pagination：通过私有字段反射校验（TS 私有仅编译期）
+    const paginated = chain.map((a) => (a as unknown as { pagination?: unknown }).pagination);
+    expect(paginated).toEqual([
+      { mode: 'next', nextSelector: 'a.next', maxPages: 3 },
+      { mode: 'next', nextSelector: 'a.next', maxPages: 3 },
+      { mode: 'next', nextSelector: 'a.next', maxPages: 3 },
+    ]);
+  });
+
   it('缺 listUrl 返回空链', () => {
     expect(buildDefaultChain('demo', { collect: {} })).toEqual([]);
     expect(buildDefaultChain('demo', {})).toEqual([]);

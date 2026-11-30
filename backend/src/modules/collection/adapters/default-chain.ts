@@ -18,9 +18,10 @@ export function buildDefaultChain(
   if (!listUrl) return [];
 
   const selectors = collect.selectors ?? {};
+  const pagination = collect.pagination;
   return [
-    new HttpFetchAdapter(platformCode, listUrl),
-    new CheerioAdapter(platformCode, listUrl, selectors),
-    new PlaywrightAdapter(platformCode, listUrl, selectors),
+    new HttpFetchAdapter(platformCode, listUrl, pagination),
+    new CheerioAdapter(platformCode, listUrl, selectors, pagination),
+    new PlaywrightAdapter(platformCode, listUrl, selectors, pagination),
   ];
 }

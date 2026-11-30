@@ -67,4 +67,22 @@ export interface PlatformCollectConfig {
   listUrl?: string;
   /** L2/L3 结构化解析选择器 */
   selectors?: SelectorConfig;
+  /** 列表分页配置（缺省不分页，仅采第一页） */
+  pagination?: PaginationConfig;
+}
+
+/**
+ * 列表分页配置（W3 采集分页）
+ * - next 模式（L2/L3 默认）：按 nextSelector 在页面内找「下一页」链接，翻页至无链接或达 maxPages；
+ * - url 模式（L1/接口型）：按 urlTemplate 构造翻页地址，{page} 占位替换为页码。
+ */
+export interface PaginationConfig {
+  /** 分页模式 */
+  mode: 'next' | 'url';
+  /** next 模式：下一页链接选择器（取首个匹配的 href） */
+  nextSelector?: string;
+  /** url 模式：翻页地址模板，{page} 为页码占位（页码从 1 起） */
+  urlTemplate?: string;
+  /** 最大翻页数上限（含首页），缺省 5，防止无限翻页失控 */
+  maxPages?: number;
 }

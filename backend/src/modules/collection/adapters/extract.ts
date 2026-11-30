@@ -50,6 +50,67 @@ function resolveUrl(href: string | undefined, baseUrl: string): string {
 }
 
 /**
+ * 提取「下一页」链接（W3 采集分页，next 模式）。
+ * 按选择器找首个匹配元素的 href；找不到返回空串（翻页终止）。
+ */
+export function extractNextPageUrl(html: string, baseUrl: string, nextSelector: string): string {
+  const $ = cheerio.load(html);
+  const href = $(nextSelector).first().attr('href');
+  return resolveUrl(href, baseUrl);
+}
+
+/**
+ * 构造翻页地址（W3 采集分页，url 模式）。
+ * 模板中 {page} 替换为页码（从 1 起）；模板缺 {page} 时追加 ?page=N 查询参数。
+ */
+export function buildPageUrl(urlTemplate: string, page: number): string {
+  if (urlTemplate.includes('{page}')) {
+    return urlTemplate.replace(/\{page\}/g, String(page));
+  }
+  const u = new URL(urlTemplate);
+  u.searchParams.set('page', String(page));
+  return u.toString();
+}
+
+/** 采集分页上限缺省值 */
+export const DEFAULT_MAX_PAGES = 5;
+
+/**
+ * 分页抓取并聚合条目（W3 采集分页，L2/L3 共用）。
+ * - 按 fetchPage 逐页取 HTML 并提取条目，跨页按 sourceUrl 去重；
+ * - next 模式：由 fetchPage 基于上一页 HTML 的 nextSelector 决定下一页地址，返回空串则终止；
+ * - 翻页次数受 maxPages 上限保护，防失控。
+ */
+export async function collectPaged(
+  fetchPage: (pageUrl: string) => Promise<{ html: string; pageUrl: string; nextUrl: string }>,
+  selectors: SelectorConfig,
+  maxPages: number,
+): Promise<RawResourceItem[]> {
+  const first = await fetchPage('');
+  const collected: RawResourceItem[] = [];
+  const seen = new Set<string>();
+
+  const merge = (items: RawResourceItem[]) => {
+    for (const it of items) {
+      if (seen.has(it.sourceUrl)) continue;
+      seen.add(it.sourceUrl);
+      collected.push(it);
+    }
+  };
+
+  merge(extractItems(first.html, selectors, first.pageUrl));
+  let nextUrl = first.nextUrl;
+  let page = 1;
+  while (nextUrl && page < maxPages) {
+    page++;
+    const cur = await fetchPage(nextUrl);
+    merge(extractItems(cur.html, selectors, cur.pageUrl));
+    nextUrl = cur.nextUrl;
+  }
+  return collected;
+}
+
+/**
  * 从 HTML 提取资源条目。
  * - 配置了 item 选择器：按列表项提取，字段选择器在项内查找；
  * - 未配置：退化为同源 <a> 链接提取（同 origin 去重，上限 200 条）。

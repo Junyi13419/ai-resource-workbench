@@ -1,8 +1,15 @@
-import type { CollectContext, PlatformAdapter, RawResourceItem } from './types.js';
+import type {
+  CollectContext,
+  PaginationConfig,
+  PlatformAdapter,
+  RawResourceItem,
+} from './types.js';
+import { buildPageUrl, DEFAULT_MAX_PAGES } from './extract.js';
 
 /**
- * L1 接口直采适配器（W2 框架默认，W3 收紧为纯 JSON 接口）
+ * L1 接口直采适配器（W2 框架默认，W3 收紧为纯 JSON 接口，W3 采集分页）
  * 平台开通 JSON 接口后仅需注入 listUrl 即可接入；非 JSON 响应抛错，由兜底链降级到 L2/L3。
+ * 配置 pagination.mode='url' 时按 urlTemplate 翻页（{page} 页码占位），跨页按 sourceUrl 去重。
  * 各平台专有字段、签名鉴权等由真实平台适配器按同接口实现并注册，替换本默认实现。
  */
 export class HttpFetchAdapter implements PlatformAdapter {
@@ -11,10 +18,37 @@ export class HttpFetchAdapter implements PlatformAdapter {
   constructor(
     public platformCode: string,
     private listUrl: string,
+    private pagination?: PaginationConfig,
   ) {}
 
   async collect(ctx: CollectContext): Promise<RawResourceItem[]> {
-    const res = await fetch(this.listUrl, {
+    const template = this.pagination?.urlTemplate;
+    if (!template) {
+      return this.fetchJson(this.listUrl, ctx);
+    }
+
+    const maxPages = this.pagination?.maxPages ?? DEFAULT_MAX_PAGES;
+    const collected: RawResourceItem[] = [];
+    const seen = new Set<string>();
+    const merge = (items: RawResourceItem[]) => {
+      for (const it of items) {
+        if (seen.has(it.sourceUrl)) continue;
+        seen.add(it.sourceUrl);
+        collected.push(it);
+      }
+    };
+
+    for (let page = 1; page <= maxPages; page++) {
+      const items = await this.fetchJson(buildPageUrl(template, page), ctx);
+      merge(items);
+      // 空页视为翻页终止（接口型分页无显式「总页数」时的安全收敛）
+      if (items.length === 0) break;
+    }
+    return collected;
+  }
+
+  private async fetchJson(url: string, ctx: CollectContext): Promise<RawResourceItem[]> {
+    const res = await fetch(url, {
       signal: ctx.signal ?? AbortSignal.timeout(ctx.requestTimeoutMs),
       headers: {
         'user-agent': 'ai-resource-workbench-collector/0.1',

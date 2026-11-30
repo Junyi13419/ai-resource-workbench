@@ -54,4 +54,39 @@ describe('HttpFetchAdapter（L1 接口直采，W3 收紧为纯 JSON）', () => {
     mockFetch('application/json', '{}', 500);
     await expect(adapter.collect(ctx)).rejects.toThrow('HTTP 500');
   });
+
+  it('配置 url 分页时逐页采集并跨页去重，空页终止', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => [{ url: 'https://platform.com/r/1', title: 'A' }],
+          text: async () => '',
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => [{ url: 'https://platform.com/r/1', title: 'A重复' }, { url: 'https://platform.com/r/2', title: 'B' }],
+          text: async () => '',
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => [],
+          text: async () => '',
+        }),
+    );
+    const paged = new HttpFetchAdapter('demo', 'https://platform.com/api/list', {
+      mode: 'url',
+      urlTemplate: 'https://platform.com/api/list?page={page}',
+      maxPages: 3,
+    });
+    const items = await paged.collect(ctx);
+    expect(items.map((i) => i.title)).toEqual(['A', 'B']);
+  });
 });
