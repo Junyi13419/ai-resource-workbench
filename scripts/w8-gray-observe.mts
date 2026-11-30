@@ -232,7 +232,11 @@ async function main() {
 }
 
 main()
-  .then(() => process.exit(0))
+  .then(() => {
+    // watch 模式下 main 返回后进程由 setInterval 常驻，不能退出；
+    // 仅单次采集模式正常结束进程
+    if (!process.argv.includes('--watch')) process.exit(0);
+  })
   .catch((err) => {
     console.error('[w8-gray-observe] 采集失败：', err instanceof Error ? err.message : err);
     process.exit(1);
