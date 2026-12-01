@@ -199,6 +199,90 @@ let sessionUser = store.get('session', '');
 function currentUser() { return sessionUser; }
 function isLoggedIn() { return !!sessionUser; }
 
+/* ---- 内置头像：5 组神机 IP 形象（青蓝 / 紫罗兰 / 翡翠绿 / 暖金 / 神机主形象） ---- */
+const AVATARS = [
+  { id: 'av1', src: './avatars/av1.jpg', name: '青蓝' },
+  { id: 'av2', src: './avatars/av2.jpg', name: '紫罗兰' },
+  { id: 'av3', src: './avatars/av3.jpg', name: '翡翠绿' },
+  { id: 'av4', src: './avatars/av4.jpg', name: '暖金' },
+  { id: 'av5', src: './avatars/av5.jpg', name: '神机主形象' },
+];
+const DEFAULT_AVATAR = 'av1';
+
+/* 取头像图片地址；未知 id 回退默认头像 */
+function avatarSrc(id) {
+  const a = AVATARS.find((x) => x.id === id);
+  return a ? a.src : AVATARS[0].src;
+}
+
+/* 当前登录账户的资料对象（含昵称/头像/性别/签名/地区/生日等） */
+function currentProfile() {
+  if (!isLoggedIn()) return null;
+  const u = users.find((x) => x.username === sessionUser);
+  if (!u) return null;
+  // 兼容旧账户：缺失字段补默认值（不回写，读取时兜底）
+  return {
+    username: u.username,
+    nickname: u.nickname || u.username,
+    avatar: u.avatar || DEFAULT_AVATAR,
+    gender: u.gender || '',
+    bio: u.bio || '',
+    region: u.region || '',
+    birthday: u.birthday || '',
+    email: u.email || '',
+    createdAt: u.createdAt || '',
+    inviteCode: u.inviteCode || '',
+    invitedBy: u.invitedBy || '',
+    inviteCount: u.inviteCount || 0,
+    inviteEarned: u.inviteEarned || 0,
+  };
+}
+
+/* 保存当前账户资料；仅更新传入的字段，返回 {ok,msg} */
+function saveProfile(patch) {
+  if (!isLoggedIn()) return { ok: false, msg: '请先登录' };
+  const u = users.find((x) => x.username === sessionUser);
+  if (!u) return { ok: false, msg: '账户不存在' };
+  const p = patch || {};
+  if (typeof p.nickname === 'string') {
+    const nk = p.nickname.trim();
+    if (nk.length > 20) return { ok: false, msg: '昵称不能超过 20 个字符' };
+    u.nickname = nk || u.username;
+  }
+  if (typeof p.avatar === 'string') {
+    if (!AVATARS.some((a) => a.id === p.avatar)) return { ok: false, msg: '头像不存在' };
+    u.avatar = p.avatar;
+  }
+  if (typeof p.gender === 'string') u.gender = p.gender;
+  if (typeof p.bio === 'string') {
+    if (p.bio.length > 60) return { ok: false, msg: '个性签名不能超过 60 个字符' };
+    u.bio = p.bio.trim();
+  }
+  if (typeof p.region === 'string') u.region = p.region.trim();
+  if (typeof p.birthday === 'string') u.birthday = p.birthday;
+  if (typeof p.email === 'string') {
+    const em = p.email.trim();
+    if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { ok: false, msg: '邮箱格式不正确' };
+    u.email = em;
+  }
+  store.set('users', users);
+  return { ok: true, msg: '资料已保存' };
+}
+
+/* 头像等级：按积分划分会员等级，用于个人中心展示 */
+const LEVELS = [
+  { min: 0, name: '新手', color: '#8fa9c4' },
+  { min: 200, name: '进阶', color: '#00e5ff' },
+  { min: 500, name: '资深', color: '#00e6a0' },
+  { min: 1000, name: '大神', color: '#ffb020' },
+  { min: 3000, name: '宗师', color: '#b48cff' },
+];
+function levelOf(points) {
+  let cur = LEVELS[0];
+  for (const l of LEVELS) if (points >= l.min) cur = l;
+  return cur;
+}
+
 /* ---- 积分系统：积分规则、余额、流水、每日签到 ---- */
 const POINTS_RULES = [
   { reason: '注册账户', delta: 100, desc: '完成注册即送 100 积分' },
@@ -283,6 +367,13 @@ function registerUser(username, pwd, inviteCode) {
   users.push({
     username: name,
     pwdHash: hashPwd(pwd),
+    nickname: name,
+    avatar: DEFAULT_AVATAR,
+    gender: '',
+    bio: '',
+    region: '',
+    birthday: '',
+    email: '',
     inviteCode: genInviteCode(),
     invitedBy: inviter ? inviter.username : '',
     createdAt: new Date().toLocaleString('zh-CN'),
@@ -815,25 +906,81 @@ function pageMe(el) {
   const q = quotaState();
   const qPct = Math.min(100, (q.used / DAILY_REDIRECT_QUOTA) * 100);
   const loggedIn = isLoggedIn();
-  const me = users.find((u) => u.username === currentUser());
+  const p = currentProfile();
+  const balance = loggedIn ? pointsBalance() : 0;
+  const lv = levelOf(balance);
+  const genderText = (g) => (g === 'male' ? '男' : g === 'female' ? '女' : g === 'secret' ? '保密' : '未设置');
   el.innerHTML = `
     <section class="me">
-      <div class="page-head"><h2>个人中心</h2><p class="sub">账户信息、领取、收藏、订阅与导流额度一览。</p></div>
+      <div class="page-head"><h2>个人中心</h2><p class="sub">账户资料、头像、积分等级、领取收藏与导流额度一览。</p></div>
       ${loggedIn
         ? `<div class="panel"><div class="panel-pad">
-          <h3>账户信息</h3>
-          <div class="me-account">
-            <div class="me-avatar">${esc((currentUser() || '?').charAt(0).toUpperCase())}</div>
-            <div class="me-acc-info">
-              <div class="me-acc-name">${esc(currentUser())}</div>
-              <div class="me-acc-meta">注册时间：${esc(me ? me.createdAt : '-')}</div>
+          <div class="me-hero">
+            <div class="me-avatar-lg"><img src="${avatarSrc(p.avatar)}" alt="头像" /></div>
+            <div class="me-hero-info">
+              <div class="me-hero-name">${esc(p.nickname)} <span class="me-level" style="color:${lv.color};border-color:${lv.color}">${lv.name}</span></div>
+              <div class="me-hero-sub">@${esc(p.username)} · 注册于 ${esc(p.createdAt || '-')}</div>
+              <div class="me-hero-bio">${p.bio ? esc(p.bio) : '<span class="me-bio-empty">这个人很神秘，还没有填写个性签名~</span>'}</div>
             </div>
             <button class="btn btn-ghost" id="btnLogout" type="button">退出登录</button>
+          </div>
+          <div class="me-meta-row">
+            <span class="me-meta-item">积分 <b>${balance}</b></span>
+            <span class="me-meta-item">性别 <b>${genderText(p.gender)}</b></span>
+            <span class="me-meta-item">地区 <b>${p.region ? esc(p.region) : '未设置'}</b></span>
+            <span class="me-meta-item">生日 <b>${p.birthday ? esc(p.birthday) : '未设置'}</b></span>
+          </div>
+        </div></div>
+        <div class="panel"><div class="panel-pad">
+          <h3>个人资料</h3>
+          <div class="profile-form">
+            <div class="pf-row">
+              <label class="pf-label">昵称</label>
+              <input class="input" id="pfNickname" maxlength="20" placeholder="给自己起个昵称" value="${esc(p.nickname)}" />
+            </div>
+            <div class="pf-row">
+              <label class="pf-label">性别</label>
+              <select class="input" id="pfGender">
+                <option value="" ${p.gender === '' ? 'selected' : ''}>未设置</option>
+                <option value="male" ${p.gender === 'male' ? 'selected' : ''}>男</option>
+                <option value="female" ${p.gender === 'female' ? 'selected' : ''}>女</option>
+                <option value="secret" ${p.gender === 'secret' ? 'selected' : ''}>保密</option>
+              </select>
+            </div>
+            <div class="pf-row">
+              <label class="pf-label">地区</label>
+              <input class="input" id="pfRegion" maxlength="20" placeholder="如：广东 · 深圳" value="${esc(p.region)}" />
+            </div>
+            <div class="pf-row">
+              <label class="pf-label">生日</label>
+              <input class="input" id="pfBirthday" type="date" value="${esc(p.birthday)}" />
+            </div>
+            <div class="pf-row">
+              <label class="pf-label">邮箱</label>
+              <input class="input" id="pfEmail" type="email" placeholder="选填，用于接收通知" value="${esc(p.email)}" />
+            </div>
+            <div class="pf-row pf-row-full">
+              <label class="pf-label">个性签名</label>
+              <input class="input" id="pfBio" maxlength="60" placeholder="一句话介绍自己（60 字以内）" value="${esc(p.bio)}" />
+            </div>
+          </div>
+          <div class="detail-actions">
+            <button class="btn btn-primary" id="btnSaveProfile" type="button">保存资料</button>
+          </div>
+        </div></div>
+        <div class="panel"><div class="panel-pad">
+          <h3>选择头像 <span class="panel-sub">内置 ${AVATARS.length} 组神机形象</span></h3>
+          <div class="avatar-picker">
+            ${AVATARS.map((a) => `
+              <button class="avatar-opt ${a.id === p.avatar ? 'on' : ''}" data-avatar="${a.id}" type="button" title="${a.name}">
+                <img src="${a.src}" alt="${a.name}" />
+                <span class="avatar-opt-name">${a.name}</span>
+              </button>`).join('')}
           </div>
         </div></div>`
         : `<div class="panel"><div class="panel-pad">
           <h3>账户</h3>
-          <p class="me-empty">当前未登录。注册或登录后，领取、收藏、订阅与导流额度将按账户保存。</p>
+          <p class="me-empty">当前未登录。注册或登录后，账户资料、头像、积分、领取、收藏、订阅与导流额度将按账户保存。</p>
           <div class="detail-actions">
             <button class="btn btn-primary" id="btnRegister" type="button">注册账户</button>
             <button class="btn btn-ghost" id="btnLogin" type="button">登录</button>
@@ -872,6 +1019,28 @@ function pageMe(el) {
       toast('已退出登录');
       renderUserBtn();
       pageMe(el);
+    });
+    // 保存资料
+    const saveBtn = document.getElementById('btnSaveProfile');
+    if (saveBtn) saveBtn.addEventListener('click', () => {
+      const r = saveProfile({
+        nickname: document.getElementById('pfNickname').value,
+        gender: document.getElementById('pfGender').value,
+        region: document.getElementById('pfRegion').value,
+        birthday: document.getElementById('pfBirthday').value,
+        email: document.getElementById('pfEmail').value,
+        bio: document.getElementById('pfBio').value,
+      });
+      toast(r.msg);
+      if (r.ok) { renderUserBtn(); pageMe(el); }
+    });
+    // 头像选择：点击即保存并刷新
+    el.querySelectorAll('[data-avatar]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const r = saveProfile({ avatar: btn.getAttribute('data-avatar') });
+        if (r.ok) { toast('头像已更换'); renderUserBtn(); pageMe(el); }
+        else toast(r.msg);
+      });
     });
   } else {
     const reg = document.getElementById('btnRegister');
@@ -1239,8 +1408,9 @@ function renderUserBtn() {
   const btn = document.getElementById('userBtn');
   if (!btn) return;
   if (isLoggedIn()) {
-    const initial = (currentUser() || '?').charAt(0).toUpperCase();
-    btn.innerHTML = `<span class="user-avatar">${esc(initial)}</span><span>${esc(currentUser())}</span><span class="user-logout" id="userLogout" title="退出登录">退出</span>`;
+    const p = currentProfile();
+    const nickname = p ? p.nickname : currentUser();
+    btn.innerHTML = `<span class="user-avatar user-avatar-img"><img src="${avatarSrc(p ? p.avatar : DEFAULT_AVATAR)}" alt="头像" /></span><span>${esc(nickname)}</span><span class="user-logout" id="userLogout" title="退出登录">退出</span>`;
     btn.classList.add('logged-in');
     const lo = document.getElementById('userLogout');
     if (lo) lo.addEventListener('click', (e) => {

@@ -470,6 +470,48 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 .me-acc-meta{font-size:12px;color:#6d8ba8;margin-top:3px}
 .me-empty{font-size:13px;color:#8fa9c4;margin:0 0 14px;line-height:1.7}
 
+/* ============ 个人中心：账户卡 / 资料表单 / 头像选择 ============ */
+.me-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.me-avatar-lg{
+  width:84px;height:84px;border-radius:18px;flex:none;overflow:hidden;
+  border:2px solid rgba(0,229,255,.5);box-shadow:0 0 24px rgba(0,229,255,.35);
+}
+.me-avatar-lg img{width:100%;height:100%;object-fit:cover;display:block}
+.user-avatar-img{overflow:hidden;padding:0}
+.user-avatar-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.me-hero-info{flex:1;min-width:0}
+.me-hero-name{font-size:19px;color:#e8f6ff;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.me-level{
+  font-size:11px;font-weight:700;border:1px solid;border-radius:20px;
+  padding:1px 10px;letter-spacing:1px;
+}
+.me-hero-sub{font-size:12px;color:#6d8ba8;margin-top:5px;word-break:break-all}
+.me-hero-bio{font-size:13px;color:#8fa9c4;margin-top:8px;line-height:1.6}
+.me-bio-empty{color:#4d6b88;font-style:italic}
+.me-meta-row{
+  display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:18px;padding-top:16px;
+  border-top:1px dashed rgba(0,150,220,.22);
+}
+.me-meta-item{font-size:13px;color:#8fa9c4}
+.me-meta-item b{color:#e8f6ff;font-weight:700;margin-left:4px}
+.profile-form{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 18px;margin-bottom:18px}
+.pf-row{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pf-row-full{grid-column:1 / -1}
+.pf-label{font-size:12px;color:#8fa9c4}
+.pf-row .input{width:100%;box-sizing:border-box}
+.pf-row select.input{appearance:none;cursor:pointer}
+.avatar-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px}
+.avatar-opt{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  background:rgba(6,22,44,.5);border:2px solid rgba(0,150,220,.22);
+  border-radius:14px;padding:12px 8px;cursor:pointer;transition:.22s;
+}
+.avatar-opt:hover{border-color:rgba(0,229,255,.5);transform:translateY(-2px)}
+.avatar-opt.on{border-color:#00e5ff;box-shadow:0 0 20px rgba(0,229,255,.4);background:rgba(0,229,255,.08)}
+.avatar-opt img{width:64px;height:64px;border-radius:12px;object-fit:cover;display:block}
+.avatar-opt-name{font-size:12px;color:#8fa9c4}
+.avatar-opt.on .avatar-opt-name{color:#00e5ff;font-weight:700}
+
 /* ============ 积分中心 / 推广中心 ============ */
 .points-hero{
   display:flex;align-items:center;gap:26px;flex-wrap:wrap;
@@ -541,6 +583,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   .card-list,.detail-grid,.rules-grid{grid-template-columns:1fr}
   .points-hero{gap:16px;padding:16px}
   .points-num{font-size:34px}
+  .profile-form{grid-template-columns:1fr}
+  .avatar-picker{grid-template-columns:repeat(3,1fr)}
+  .me-hero{gap:14px}
+  .me-avatar-lg{width:64px;height:64px;border-radius:14px}
+  .me-hero-name{font-size:17px}
   .invite-link-row{flex-direction:column}
   .invite-link-row .btn{width:100%}
   .search-box{margin-left:0;width:100%}.search-box .input{flex:1;min-width:0}
