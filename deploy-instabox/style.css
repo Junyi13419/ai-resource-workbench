@@ -218,6 +218,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 .card-meta{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
 .chip{font-size:11px;color:var(--sub);background:rgba(0,150,220,.08);border:1px solid rgba(0,150,220,.22);padding:3px 9px;border-radius:5px}
 .chip-deadline{color:var(--orange);background:rgba(255,157,46,.1);border-color:rgba(255,157,46,.3)}
+.chip-kind{color:#bff4ff;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.45);box-shadow:0 0 10px rgba(0,229,255,.18)}
 .card-desc{color:var(--sub);font-size:13px;margin-bottom:8px}
 .card-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
 .mini-tag{font-size:11px;color:var(--cyan);background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.22);padding:2px 8px;border-radius:4px}
@@ -388,17 +389,160 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* ============ 资源分类区块（按板块分区展示） ============ */
+.kind-block{
+  margin:22px 0 8px;border:1px solid rgba(0,150,220,.22);
+  background:linear-gradient(180deg,rgba(6,22,44,.65),rgba(4,14,30,.5));
+  border-radius:12px;padding:14px 16px 18px;
+}
+.kind-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-bottom:12px;margin-bottom:14px;border-bottom:1px dashed rgba(0,150,220,.22);
+}
+.kind-head h3{
+  margin:0;font-size:17px;color:#e8f6ff;display:flex;align-items:center;gap:8px;font-weight:700;
+}
+.kind-dot{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}
+.kind-dot-llm_token{background:#00e5ff;box-shadow:0 0 8px rgba(0,229,255,.6)}
+.kind-dot-server{background:#00e6a0;box-shadow:0 0 8px rgba(0,230,160,.6)}
+.kind-dot-domain{background:#ffb020;box-shadow:0 0 8px rgba(255,176,32,.6)}
+.kind-dot-image{background:#b48cff;box-shadow:0 0 8px rgba(180,140,255,.6)}
+.kind-desc{margin:4px 0 0;font-size:12px;color:#6d8ba8}
+.kind-count{
+  flex:none;font-size:12px;color:#0b2a4a;background:linear-gradient(135deg,#00e5ff,#00b8e6);
+  border-radius:20px;padding:3px 12px;font-weight:700;white-space:nowrap;
+}
+#kind-llm_token,#kind-server,#kind-domain,#kind-image{scroll-margin-top:80px}
+
+/* ============ 注册 / 登录弹窗 ============ */
+.modal{
+  position:fixed;inset:0;z-index:200;display:none;
+  align-items:center;justify-content:center;padding:20px;
+}
+.modal.show{display:flex}
+.modal-mask{
+  position:absolute;inset:0;background:rgba(2,8,18,.75);
+  backdrop-filter:blur(4px);
+}
+.modal-card{
+  position:relative;width:100%;max-width:380px;
+  background:linear-gradient(160deg,#0c2747,#06172e);
+  border:1px solid rgba(0,150,220,.35);border-radius:14px;
+  box-shadow:0 0 40px rgba(0,120,200,.35);
+  padding:22px 22px 18px;
+  animation:modal-in .25s ease;
+}
+@keyframes modal-in{
+  from{opacity:0;transform:translateY(14px) scale(.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.modal-head h3{margin:0;font-size:17px;color:#e8f6ff}
+.modal-close{
+  background:none;border:none;color:#6d8ba8;font-size:22px;line-height:1;
+  cursor:pointer;padding:0 4px;transition:.2s;
+}
+.modal-close:hover{color:#00e5ff}
+.modal-tip{font-size:12px;color:#6d8ba8;margin:0 0 14px;line-height:1.6}
+.field-label{display:block;font-size:12px;color:#8fa9c4;margin:10px 0 6px}
+.modal-body .input{width:100%;box-sizing:border-box}
+.modal-msg{min-height:18px;font-size:12px;margin:10px 0 0}
+.modal-msg.error{color:#ff7a7a}
+.modal-msg.ok{color:#00e6a0}
+.modal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+
+/* ============ 账户（顶栏 / 个人中心） ============ */
+.user-btn.logged-in{border-color:rgba(0,230,160,.5);background:rgba(0,230,160,.1)}
+.user-btn.logged-in:hover{border-color:#00e6a0;background:rgba(0,230,160,.16)}
+.user-logout{
+  margin-left:6px;font-size:12px;color:#00e6a0;border:1px solid rgba(0,230,160,.4);
+  border-radius:6px;padding:1px 8px;cursor:pointer;transition:.2s;background:transparent;
+}
+.user-logout:hover{background:rgba(0,230,160,.15)}
+.me-account{display:flex;align-items:center;gap:14px}
+.me-avatar{
+  width:44px;height:44px;border-radius:10px;flex:none;
+  display:grid;place-items:center;font-size:18px;font-weight:700;color:#06243f;
+  background:linear-gradient(135deg,#00e5ff,#00b8e6);
+}
+.me-acc-info{flex:1;min-width:0}
+.me-acc-name{font-size:15px;color:#e8f6ff;font-weight:700;word-break:break-all}
+.me-acc-meta{font-size:12px;color:#6d8ba8;margin-top:3px}
+.me-empty{font-size:13px;color:#8fa9c4;margin:0 0 14px;line-height:1.7}
+
+/* ============ 积分中心 / 推广中心 ============ */
+.points-hero{
+  display:flex;align-items:center;gap:26px;flex-wrap:wrap;
+  padding:18px 22px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(0,229,255,.12),rgba(0,230,160,.08));
+  border:1px solid rgba(0,229,255,.3);
+}
+.points-num{
+  font-size:44px;font-weight:800;color:#00e5ff;font-family:Consolas,monospace;
+  text-shadow:0 0 20px rgba(0,229,255,.55);line-height:1.1;flex:none;
+}
+.points-label{font-size:13px;color:#8fa9c4;margin-bottom:12px}
+.rules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.rule-card{
+  border:1px solid rgba(0,150,220,.22);border-radius:10px;padding:12px 14px;
+  background:rgba(6,22,44,.5);transition:.25s;
+}
+.rule-card:hover{border-color:rgba(0,229,255,.5);transform:translateY(-2px)}
+.rule-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rule-name{font-size:14px;font-weight:700;color:#e8f6ff}
+.rule-delta{
+  flex:none;font-size:13px;font-weight:700;color:#06243f;
+  background:linear-gradient(135deg,#00e5ff,#00e6a0);
+  border-radius:20px;padding:2px 12px;white-space:nowrap;
+}
+.rule-desc{font-size:12px;color:#8fa9c4;margin-top:6px;line-height:1.6}
+.log-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto}
+.log-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;border-radius:8px;background:rgba(6,22,44,.5);
+  border:1px solid rgba(0,150,220,.15);
+}
+.log-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.log-main b{font-size:13px;color:#e8f6ff}
+.log-main span{font-size:11px;color:#6d8ba8}
+.log-delta{flex:none;font-size:14px;font-weight:700;font-family:Consolas,monospace}
+.log-delta.plus{color:#00e6a0}
+.invite-box{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:16px 20px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(255,176,32,.12),rgba(0,229,255,.08));
+  border:1px solid rgba(255,176,32,.35);margin-bottom:14px;
+}
+.invite-code{
+  font-size:28px;font-weight:800;letter-spacing:4px;color:#ffb020;
+  font-family:Consolas,monospace;text-shadow:0 0 16px rgba(255,176,32,.5);
+  flex:1;min-width:140px;word-break:break-all;
+}
+.invite-link-row{display:flex;gap:10px}
+.invite-link-row .input{flex:1;min-width:0}
+.field-optional{font-size:11px;color:#6d8ba8;font-weight:400}
+.agree-line{
+  display:flex;align-items:flex-start;gap:8px;margin-top:12px;
+  font-size:12px;color:#8fa9c4;line-height:1.6;cursor:pointer;
+}
+.agree-line input{margin-top:3px;flex:none;accent-color:#00e5ff;width:15px;height:15px}
+.agree-link{color:#00e5ff}
+
 /* ============ 移动端 ============ */
 @media (max-width:860px){
   .topbar{padding:0 14px;gap:10px;flex-wrap:wrap;height:auto;min-height:62px;padding-top:8px;padding-bottom:8px}
   .brand-name{font-size:14px}.brand-badge{display:none}
   .nav{order:3;width:100%;overflow-x:auto;flex:none;gap:4px}
   .nav-link{padding:6px 10px;font-size:13px;white-space:nowrap}
-  .user-btn span:last-child{display:none}
+  .user-btn:not(.logged-in) span:last-child{display:none}
   #app{padding:18px 14px 36px}
   .hero{padding:30px 22px}.hero h1{font-size:24px}
   .stats,.screen-grid,.admin-cards{grid-template-columns:repeat(2,1fr)}
-  .card-list,.detail-grid{grid-template-columns:1fr}
+  .card-list,.detail-grid,.rules-grid{grid-template-columns:1fr}
+  .points-hero{gap:16px;padding:16px}
+  .points-num{font-size:34px}
+  .invite-link-row{flex-direction:column}
+  .invite-link-row .btn{width:100%}
   .search-box{margin-left:0;width:100%}.search-box .input{flex:1;min-width:0}
   .platform-grid{grid-template-columns:repeat(2,1fr)}
   .table{font-size:12px}.table th,.table td{padding:8px 6px}
