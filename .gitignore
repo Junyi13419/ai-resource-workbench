@@ -11,3 +11,8 @@ coverage/
 .screen-keepalive.lock
 .cloudtmp/
 deploy-instabox/data.json
+# 工作区记忆与本地运维产物（不入库）
+.workbuddy/
+frontend/.output.bak-*/
+scripts/backups/
+shenji-pages-repo/

@@ -40,6 +40,14 @@ export interface AdminConfig {
   /** 后台管理令牌（env 注入，一期简化：X-Admin-Token 头比对） */
   token: string;
 }
+export interface SoftwareConfig {
+  /** 软件外链跳转 HMAC 签名密钥（env 注入，不落库不落 YAML 默认值） */
+  outlinkSecret: string;
+  /** 单用户/单 IP 日跳转额度（与导流模块同口径，默认 20 次/日） */
+  outlinkDailyLimit: number;
+  /** 跳转凭据有效期（分钟，短时效约 10 分钟） */
+  outlinkTokenTtlMinutes: number;
+}
 export interface AppConfig {
   server: ServerConfig;
   database: DatabaseConfig;
@@ -47,6 +55,7 @@ export interface AppConfig {
   collect: CollectConfig;
   redirect: RedirectConfig;
   admin: AdminConfig;
+  software: SoftwareConfig;
   logLevel: string;
 }
 
@@ -68,6 +77,11 @@ const DEFAULTS: AppConfig = {
   admin: {
     token: '',
   },
+  software: {
+    outlinkSecret: '',
+    outlinkDailyLimit: 20,
+    outlinkTokenTtlMinutes: 10,
+  },
   logLevel: 'info',
 };
 
@@ -78,6 +92,7 @@ type RawFileConfig = Partial<{
   collect: Partial<CollectConfig>;
   redirect: Partial<RedirectConfig>;
   admin: Partial<AdminConfig>;
+  software: Partial<SoftwareConfig>;
   logLevel: string;
 }>;
 
@@ -127,6 +142,15 @@ export function loadConfig(): AppConfig {
     },
     admin: {
       token: env.ADMIN_TOKEN ?? fileCfg.admin?.token ?? DEFAULTS.admin.token,
+    },
+    software: {
+      outlinkSecret: env.SOFTWARE_OUTLINK_SECRET ?? fileCfg.software?.outlinkSecret ?? DEFAULTS.software.outlinkSecret,
+      outlinkDailyLimit: Number(
+        env.SOFTWARE_OUTLINK_DAILY_LIMIT ?? fileCfg.software?.outlinkDailyLimit ?? DEFAULTS.software.outlinkDailyLimit,
+      ),
+      outlinkTokenTtlMinutes: Number(
+        env.SOFTWARE_OUTLINK_TTL_MINUTES ?? fileCfg.software?.outlinkTokenTtlMinutes ?? DEFAULTS.software.outlinkTokenTtlMinutes,
+      ),
     },
     logLevel: env.LOG_LEVEL ?? fileCfg.logLevel ?? DEFAULTS.logLevel,
   };

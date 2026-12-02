@@ -5,6 +5,7 @@ import user from './user/index.js';
 import agent from './agent/index.js';
 import screen from './screen/index.js';
 import redirect from './redirect/index.js';
+import software from './software/index.js';
 import { createAdminPlugin } from './admin/index.js';
 import { createPgAdminStore } from './admin/store.js';
 import { query } from '../db/pool.js';
@@ -37,5 +38,6 @@ export function registerModules(app: FastifyInstance, adminToken = ''): void {
   app.register(agent);
   app.register(screen);
   app.register(redirect);
+  app.register(software);
   app.register(createAdminPlugin(createPgAdminStore(), adminToken));
 }

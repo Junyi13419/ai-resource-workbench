@@ -47,14 +47,14 @@ const WEB_PORT = process.env.WEB_PORT || '3001';
 
 // ---------- 2. 生产预检 ----------
 const problems = [];
-const REQUIRED = ['DATABASE_URL', 'REDIRECT_SECRET', 'ADMIN_TOKEN'];
+const REQUIRED = ['DATABASE_URL', 'REDIRECT_SECRET', 'ADMIN_TOKEN', 'SOFTWARE_OUTLINK_SECRET'];
 for (const key of REQUIRED) {
   if (!process.env[key]) problems.push(`缺少必填环境变量 ${key}`);
 }
 
 // 弱密钥检测：占位符 / 过短（<16 位）
 const PLACEHOLDER = /^(change-me|replace_with|changeme|dev-only-)/i;
-for (const key of ['REDIRECT_SECRET', 'ADMIN_TOKEN']) {
+for (const key of ['REDIRECT_SECRET', 'ADMIN_TOKEN', 'SOFTWARE_OUTLINK_SECRET']) {
   const v = process.env[key] || '';
   if (PLACEHOLDER.test(v)) problems.push(`${key} 仍为占位值，请替换为强随机值（openssl rand -hex 32）`);
   else if (v.length < 16) problems.push(`${key} 长度不足（${v.length} 位 < 16 位），拒绝启动`);
