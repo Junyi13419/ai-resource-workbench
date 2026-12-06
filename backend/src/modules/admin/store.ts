@@ -366,7 +366,8 @@ export function createPgAdminStore(q: { query: typeof query } = { query }): Admi
       if (qry.keyword) {
         const segments = splitSearchSegments(qry.keyword).slice(0, 8);
         segments.forEach((seg) => {
-          params.push(seg);
+          // name 与 alias 各用一个占位符，故每段需传 2 个参数
+          params.push(seg, seg);
           where.push(
             `(s.name ILIKE '%' || $${p++} || '%' OR coalesce(s.alias, '') ILIKE '%' || $${p++} || '%')`,
           );

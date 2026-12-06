@@ -102,7 +102,7 @@ export function createPgCollectStore(q: { query: typeof query } = { query }): Co
       await q.query(
         `INSERT INTO resource (fingerprint, platform_id, title, source_url, source_fingerprint, tags, payload)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [row.fingerprint, row.platformId, row.title, row.sourceUrl, row.sourceFingerprint, row.tags, row.payload],
+        [row.fingerprint, row.platformId, row.title, row.sourceUrl, row.sourceFingerprint, JSON.stringify(row.tags), row.payload],
       );
     },
 

@@ -1,8 +1,7 @@
 {
   "name": "ai-resource-workbench",
   "version": "0.1.0",
-  "private": true,
-  "description": "全网AI资源聚合平台社区•神☯机SHENJI —— 全形态 MVP（W1 基线与地基）",
+  "description": "全网AI资源聚合平台社区·神机SHENJI —— 全形态 MVP（Fastify + Vue3/Nuxt3 数据可视化大屏 + 智能体）",
   "workspaces": [
     "backend",
     "frontend"

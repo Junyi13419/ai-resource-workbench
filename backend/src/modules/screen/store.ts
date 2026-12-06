@@ -51,12 +51,41 @@ export interface TagDist {
   count: number;
 }
 
+/** 收录动态：最近收录的已发布资源（大屏展示） */
+export interface RecentResource {
+  id: number;
+  title: string;
+  platform: string;
+  quotaDesc: string | null;
+  region: string;
+  createdAt: string;
+}
+
+/** 平台覆盖：全部平台的收录覆盖情况 */
+export interface PlatformCoverage {
+  name: string;
+  enabled: boolean;
+  total: number;
+  published: number;
+}
+
+/** 数据对比：近 7 天每日新增 + 今日/昨日/周合计 */
+export interface DailyComparison {
+  today: number;
+  yesterday: number;
+  weekTotal: number;
+  daily: { date: string; count: number }[];
+}
+
 export interface ScreenStats {
   summary: ScreenSummary;
   trend: TrendPoint[];
   platforms: PlatformDist[];
   claimMethods: ClaimMethodDist[];
   tags: TagDist[];
+  recentResources: RecentResource[];
+  platformCoverage: PlatformCoverage[];
+  dailyComparison: DailyComparison;
 }
 
 /** 大屏数据层抽象 */
@@ -185,7 +214,62 @@ export function createPgScreenStore(q: { query: typeof query } = { query }): Scr
         count: Number(row.count),
       }));
 
-      return { summary, trend, platforms, claimMethods, tags };
+      // 收录动态：最近收录的已发布资源（倒序取 12 条）
+      const recentRes = await q.query<{
+        id: number;
+        title: string;
+        platform: string;
+        quota_desc: string | null;
+        region: string;
+        created_at: Date;
+      }>(
+        `SELECT r.id, r.title, p.name AS platform, r.quota_desc, r.region, r.created_at
+           FROM resource r
+           JOIN platform p ON p.id = r.platform_id
+          WHERE r.status = 'published'
+          ORDER BY r.created_at DESC
+          LIMIT 12`,
+      );
+      const recentResources: RecentResource[] = recentRes.rows.map((row) => ({
+        id: Number(row.id),
+        title: row.title,
+        platform: row.platform,
+        quotaDesc: row.quota_desc,
+        region: row.region,
+        createdAt: row.created_at.toISOString(),
+      }));
+
+      // 平台覆盖：全部平台（含禁用）的收录与已发布数
+      const coverageRes = await q.query<{
+        name: string;
+        enabled: boolean;
+        total: string;
+        published: string;
+      }>(
+        `SELECT p.name,
+                p.enabled,
+                (SELECT count(*) FROM resource r WHERE r.platform_id = p.id)::text AS total,
+                (SELECT count(*) FROM resource r WHERE r.platform_id = p.id AND r.status = 'published')::text AS published
+           FROM platform p
+          ORDER BY p.id`,
+      );
+      const platformCoverage: PlatformCoverage[] = coverageRes.rows.map((row) => ({
+        name: row.name,
+        enabled: Boolean(row.enabled),
+        total: Number(row.total),
+        published: Number(row.published),
+      }));
+
+      // 数据对比：近 7 天每日新增（复用 trend 的 resources 序列）
+      const daily = trend.map((t) => ({ date: t.date, count: t.resources }));
+      const dailyComparison: DailyComparison = {
+        today: daily.length > 0 ? daily[daily.length - 1].count : 0,
+        yesterday: daily.length > 1 ? daily[daily.length - 2].count : 0,
+        weekTotal: daily.reduce((sum, d) => sum + d.count, 0),
+        daily,
+      };
+
+      return { summary, trend, platforms, claimMethods, tags, recentResources, platformCoverage, dailyComparison };
     },
   };
 }

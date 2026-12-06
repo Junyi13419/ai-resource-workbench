@@ -54,14 +54,28 @@ async function pullJson(path) {
   return res.json();
 }
 
+/** 分页拉全软件列表（前台仅返回 published，pageSize 上限 50） */
+async function fetchAllSoftwares() {
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    const data = await pullJson(`/api/v1/softwares?page=${page}&pageSize=50&sort=newest`);
+    const items = data.items || [];
+    all.push(...items);
+    if (items.length < 50 || all.length >= Number(data.total || 0)) break;
+  }
+  return all;
+}
+
 async function main() {
   mkdirSync(TMP, { recursive: true });
   mkdirSync(DEPLOY, { recursive: true });
 
   console.log(`[1/4] 拉取本机真实数据 (${API}) ...`);
-  const [stats, resources] = await Promise.all([
+  const [stats, resources, softwares, softwareCategories] = await Promise.all([
     pullJson('/api/v1/screen/stats?days=7'),
     pullJson('/api/v1/resources?limit=100'),
+    fetchAllSoftwares(),
+    pullJson('/api/v1/softwares/categories?limit=50'),
   ]);
   stats.summary.userTotal = USER_TOTAL;
 
@@ -76,11 +90,35 @@ async function main() {
     status: r.status,
   }));
 
-  const payload = { stats, resources: items, syncedAt: new Date().toISOString() };
+  /* 软件大全：清洗字符串 "null" 残留，仅保留前台展示所需字段 */
+  const swItems = (softwares || []).map((s) => ({
+    id: Number(s.id),
+    name: s.name,
+    alias: s.alias && s.alias !== 'null' ? s.alias : null,
+    category: s.category,
+    category_name: s.category_name || '',
+    description: s.description,
+    platforms: Array.isArray(s.platforms) ? s.platforms : [],
+    license: s.license,
+    price_desc: s.price_desc && s.price_desc !== 'null' ? s.price_desc : null,
+    official_url: s.official_url,
+    icon_url: s.icon_url && s.icon_url !== 'null' ? s.icon_url : null,
+    tags: Array.isArray(s.tags) ? s.tags : [],
+    source: s.source,
+  }));
+  const swCategories = softwareCategories.categories || [];
+
+  const payload = {
+    stats,
+    resources: items,
+    softwares: swItems,
+    softwareCategories: swCategories,
+    syncedAt: new Date().toISOString(),
+  };
   const dataPath = join(DEPLOY, 'data.json');
   writeFileSync(dataPath, JSON.stringify(payload, null, 0), 'utf8');
   console.log(`      summary=${JSON.stringify(stats.summary)}`);
-  console.log(`      resources=${items.length}, trend=${(stats.trend || []).length} days`);
+  console.log(`      resources=${items.length}, softwares=${swItems.length}, categories=${swCategories.length}, trend=${(stats.trend || []).length} days`);
 
   console.log(`[2/4] 推送到 InstaBox ${MACHINE}:${REMOTE_DIR} ...`);
   const out = ib(['push', '-p', MACHINE, 'deploy-instabox/', REMOTE_DIR, '--all', '--json']);

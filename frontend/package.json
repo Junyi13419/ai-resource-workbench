@@ -1,7 +1,6 @@
 {
   "name": "@ai-resource-workbench/frontend",
   "version": "0.1.0",
-  "private": true,
   "description": "前端：Vue3 + Nuxt3（11 个 MVP 页面）",
   "scripts": {
     "dev": "nuxt dev",

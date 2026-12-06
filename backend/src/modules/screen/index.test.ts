@@ -26,6 +26,11 @@ function createFakeStore(): ScreenStore & { daysCalls: number[] } {
         platforms: [{ platform: 'deepseek', kind: 'llm_token', count: 5 }],
         claimMethods: [{ claim_method: 'free', count: 8 }],
         tags: [{ tag: 'LLM', count: 5 }],
+        recentResources: [
+          { id: 1, title: '演示资源', platform: 'deepseek', quotaDesc: null, region: 'domestic', createdAt: '2026-11-30T00:00:00.000Z' },
+        ],
+        platformCoverage: [{ name: 'deepseek', enabled: true, total: 5, published: 4 }],
+        dailyComparison: { today: 1, yesterday: 0, weekTotal: 1, daily: [{ date: '2026-11-30', count: 1 }] },
       };
     },
   };

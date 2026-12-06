@@ -1,7 +1,6 @@
 {
   "name": "@ai-resource-workbench/backend",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "后端：Fastify + TypeScript 模块化单体（六大模块 + common-kernel）",
   "scripts": {

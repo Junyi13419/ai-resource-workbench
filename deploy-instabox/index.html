@@ -98,7 +98,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
 .sw:hover{color:#fff;border-color:var(--cyan)}
 
 /* --- 左栏 数据卡 --- */
-.p-stat{height:246px}
+.p-stat{height:196px}
 .big-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .big-card{position:relative;height:158px;border:1px solid rgba(0,180,255,.4);
   background:linear-gradient(160deg,rgba(10,52,100,.9),rgba(6,28,58,.9));
@@ -114,20 +114,24 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
 .big-card .lbl{font-size:13px;color:var(--sub);letter-spacing:1px}
 
 /* --- 横向条形榜 --- */
-.p-rank{height:268px}
+.p-rank{height:342px}
 .rank-tabs{display:flex;gap:6px}
-.rank-list{display:flex;flex-direction:column;gap:9px;margin-top:2px}
-.rank-row{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:10px;
-  font-size:13px;cursor:pointer;padding:2px 4px;border-radius:3px;transition:.2s}
+.rank-list{display:flex;flex-direction:column;gap:6px;margin-top:2px;overflow:hidden}
+.rank-row{display:grid;grid-template-columns:100px 1fr 92px;align-items:center;gap:8px;
+  font-size:12.5px;cursor:pointer;padding:2px 4px;border-radius:3px;transition:.2s}
 .rank-row:hover{background:rgba(0,140,220,.12)}
 .rank-name{color:#cfe4fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rank-track{height:12px;background:rgba(10,40,72,.9);border:1px solid rgba(0,130,200,.25);
+.rank-name .cov-badge{font-size:10px;color:var(--sub);margin-left:4px}
+.rank-track{height:11px;background:rgba(10,40,72,.9);border:1px solid rgba(0,130,200,.25);
   border-radius:2px;overflow:hidden;position:relative}
 .rank-fill{height:100%;border-radius:2px;position:relative;
   box-shadow:0 0 10px currentColor;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .rank-fill::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:#fff;opacity:.7}
 .rank-val{text-align:right;color:#fff;font-weight:700}
 .rank-val small{color:var(--sub);font-weight:400;font-size:11px;margin-left:3px}
+.cov-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);
+  margin-top:6px;padding-top:6px;border-top:1px dashed rgba(0,120,190,.25)}
+.cov-foot b{color:var(--cyan)}
 
 /* --- 明细表 --- */
 .p-table{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -238,7 +242,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
 .t-line .vl small{color:var(--sub);font-weight:400;font-size:11px;margin-left:2px}
 
 /* --- 右栏 环形大数字 --- */
-.p-users{height:250px}
+.p-users{height:210px}
 .user-bd{display:flex;align-items:center;gap:16px;padding:12px 14px}
 .big-ring{width:150px;height:150px;flex:none;border-radius:50%;position:relative;display:grid;place-items:center;
   background:conic-gradient(var(--cyan) 0 62%,rgba(10,40,72,.85) 62% 100%);
@@ -259,7 +263,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
 .u-line:nth-child(3){border-color:var(--orange)}
 
 /* --- 右栏 运营 --- */
-.p-ops{height:372px}
+.p-ops{height:280px}
 .ops-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
 .ops-main{padding:10px 12px;background:rgba(10,42,80,.5);border:1px solid rgba(0,140,210,.25)}
 .ops-main .om-num{font-size:27px;font-weight:800;color:var(--cyan);text-shadow:0 0 10px rgba(0,190,255,.6)}
@@ -285,9 +289,40 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
 .cmp-row .fill{height:100%;border-radius:2px;box-shadow:0 0 10px currentColor;transition:width .8s}
 .cmp-row .val{text-align:right;color:#fff;font-weight:700}
 
+/* --- 右栏 GitHub 热门 --- */
+.p-gh{height:250px}
+.gh-list{display:flex;flex-direction:column;gap:9px}
+.gh-row{display:grid;grid-template-columns:112px 1fr 92px;align-items:center;gap:10px;
+  font-size:13px;cursor:pointer;padding:2px 4px;border-radius:3px;transition:.2s}
+.gh-row:hover{background:rgba(0,140,220,.12)}
+.gh-name{color:#cfe4fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-name a{color:#cfe4fa;text-decoration:none}
+.gh-name a:hover{color:var(--cyan)}
+.gh-track{height:12px;background:rgba(10,40,72,.9);border:1px solid rgba(0,130,200,.25);
+  border-radius:2px;overflow:hidden;position:relative}
+.gh-fill{height:100%;border-radius:2px;position:relative;
+  box-shadow:0 0 10px currentColor;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.gh-fill::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:#fff;opacity:.7}
+.gh-val{text-align:right;color:#fff;font-weight:700}
+.gh-val small{color:var(--sub);font-weight:400;font-size:11px;margin-left:3px}
+.gh-empty{color:#7fa8d0;font-size:13px;text-align:center;padding-top:44px}
+.gh-drill-link{display:inline-block;margin-top:6px;padding:7px 18px;font-size:14px;color:#02121f;
+  font-weight:700;text-decoration:none;border-radius:3px;
+  background:linear-gradient(180deg,#00e5ff,#2f8fff);box-shadow:0 0 12px rgba(0,200,255,.5)}
+.gh-drill-link:hover{filter:brightness(1.12)}
+
 /* --- 右栏 折线图 --- */
 .p-trend{flex:1;min-height:0;display:flex;flex-direction:column}
 .p-trend .p-bd{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 12px 10px}
+.cmp-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.cmp-sum .cs{padding:8px 6px;text-align:center;background:rgba(10,42,80,.55);
+  border:1px solid rgba(0,140,210,.25);border-radius:3px}
+.cmp-sum .cs .n{font-size:22px;font-weight:800;line-height:1.1;text-shadow:0 0 10px currentColor}
+.cmp-sum .cs .n small{font-size:11px;color:var(--sub);font-weight:400;margin-left:2px}
+.cmp-sum .cs .l{font-size:11px;color:var(--sub);margin-top:3px}
+.cmp-sum .cs.today .n{color:var(--orange)}
+.cmp-sum .cs.yester .n{color:var(--blue)}
+.cmp-sum .cs.week .n{color:var(--green)}
 .trend-legend{display:flex;justify-content:center;gap:22px;font-size:12px;color:var(--sub);margin:2px 0}
 .trend-legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .trend-svg{flex:1;min-height:0;width:100%}
@@ -368,15 +403,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
       </div>
       <div class="panel p-rank">
         <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>平台覆盖</div>
-          <div class="switch"><span class="sw on" data-rank="res">资源数量</span><span class="sw" data-rank="claim">领取数量</span></div></div>
-        <div class="p-bd"><div class="rank-list" id="rankList"></div></div>
+          <div class="switch"><span class="sw on" data-rank="res">收录数量</span><span class="sw" data-rank="claim">已发布数</span></div></div>
+        <div class="p-bd"><div class="rank-list" id="rankList"></div><div class="cov-foot" id="covFoot"></div></div>
       </div>
       <div class="panel p-table">
         <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>收录动态</div>
-          <div class="switch"><span class="sw on">今日</span><span class="sw">本周</span></div></div>
+          <div class="switch"><span class="sw on">最近收录</span></div></div>
         <div class="p-bd">
-          <div class="tbl-sum">收录资源 <b id="sumRes">7</b> 条 &nbsp;&nbsp; 已发布 <b id="sumPub">7</b> 条</div>
-          <table class="tbl"><thead><tr><th>序号</th><th>资源名称</th><th>平台</th><th>领取方式</th><th>状态</th></tr></thead>
+          <div class="tbl-sum">最近收录 <b id="sumRes">0</b> 条 &nbsp;&nbsp; 已发布 <b id="sumPub">0</b> 条</div>
+          <table class="tbl"><thead><tr><th>序号</th><th>资源名称</th><th>平台</th><th>额度说明</th><th>收录时间</th></tr></thead>
             <tbody id="resTableBody"></tbody></table>
         </div>
       </div>
@@ -459,12 +494,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
           </div>
         </div>
       </div>
+      <div class="panel p-gh">
+        <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>GitHub 热门</div>
+          <div class="switch"><span class="sw on" data-ghtheme="">全部</span><span class="sw" data-ghtheme="ai">AI</span><span class="sw" data-ghtheme="llm">大模型</span></div></div>
+        <div class="p-bd"><div class="gh-list" id="ghList"></div></div>
+      </div>
       <div class="panel p-trend">
         <div class="p-hd"><div class="p-title"><span class="arrow">❯</span><span class="bar"></span>数据对比</div>
-          <div class="switch"><span class="sw on" data-trend="collect">收录趋势</span><span class="sw" data-trend="claim">领取趋势</span></div></div>
+          <div class="switch"><span class="sw on" data-trend="collect">每日新增</span><span class="sw" data-trend="claim">领取对比</span></div></div>
         <div class="p-bd">
-          <div class="trend-legend"><span><i style="background:#ff9d2e"></i>本周</span><span><i style="background:#2f9fff"></i>上周</span></div>
-          <svg class="trend-svg" id="trendSvg" viewBox="0 0 440 220" preserveAspectRatio="none"></svg>
+          <div class="cmp-sum" id="cmpSum"></div>
+          <div class="trend-legend"><span><i style="background:#ff9d2e"></i>近7天每日新增</span><span><i style="background:#2f9fff"></i>周合计</span></div>
+          <svg class="trend-svg" id="trendSvg" viewBox="0 0 440 200" preserveAspectRatio="none"></svg>
         </div>
       </div>
     </div>
@@ -489,6 +530,11 @@ let TREND=[];              // 近 N 天趋势（实时）
 let PLATFORM_DIST=[];      // 平台分布（实时）
 let CLAIM_DIST=[];         // 领取方式分布（实时）
 let TAG_DIST=[];           // 标签分布（实时）
+let RECENT_RES=[];         // 收录动态（最近收录的已发布资源）
+let PLATFORM_COV=[];       // 平台覆盖（全部平台的收录与已发布数）
+let DAILY_CMP={};          // 数据对比（今日/昨日/周合计 + 每日序列）
+let GH_RANK=[];           // GitHub 热门榜单（github-rank.json，独立文件）
+let ghTheme='';
 let rankMode='res',trendMode='collect',lastOk=false;
 
 function claimOf(c){return CLAIM_LABEL[c]||c}
@@ -531,6 +577,9 @@ async function fetchLive(){
     PLATFORM_DIST=statsData.platforms||[];
     CLAIM_DIST=statsData.claimMethods||[];
     TAG_DIST=statsData.tags||[];
+    RECENT_RES=statsData.recentResources||[];
+    PLATFORM_COV=statsData.platformCoverage||[];
+    DAILY_CMP=statsData.dailyComparison||{today:0,yesterday:0,weekTotal:0,daily:[]};
     RESOURCES=(payload.resources||[]).map(r=>({
       id:r.id,title:r.title,platform:r.platform_name,
       claim:r.claim_method,region:r.region,
@@ -538,6 +587,11 @@ async function fetchLive(){
       tags:Array.isArray(r.tags)?r.tags:(()=>{try{return JSON.parse(r.tags||'[]')}catch{return []}})(),
       status:r.status,
     }));
+    // GitHub 热门榜：独立文件，失败时不影响大屏其他数据
+    try{
+      const gr=await fetch('github-rank.json?t='+Date.now(),{cache:'no-store'});
+      if(gr.ok){const gd=await gr.json();GH_RANK=(gd&&Array.isArray(gd.repos))?gd.repos:[]}
+    }catch{GH_RANK=[]}
     renderAll();
     setStatus(true,'本地数据 '+new Date().toLocaleTimeString('zh-CN'));
   }catch(err){
@@ -557,24 +611,32 @@ function renderBigCards(){
 }
 function renderRank(mode){
   rankMode=mode;
+  // 平台覆盖：使用 platformCoverage 全量平台数据（total=收录数 / published=已发布数）
   const rows=mode==='res'
-    ? PLATFORM_DIST.filter(p=>p.count>0).map(p=>[p.platform,p.count]).sort((a,b)=>b[1]-a[1]).slice(0,6)
-    : Object.entries(RESOURCES.reduce((m,r)=>{if(r.claim)m[r.platform]=(m[r.platform]||0)+1;return m},{})).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    ? PLATFORM_COV.map(p=>[p.name,p.total,p.published]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,14)
+    : PLATFORM_COV.map(p=>[p.name,p.published,p.total]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,14);
   const max=Math.max(...rows.map(r=>r[1]),1);
   const colors=['#ff9d2e','#ffb43a','#2f9fff','#00e5ff','#00d9a0','#7b8cff'];
-  document.getElementById('rankList').innerHTML=rows.length?rows.map(([p,v],i)=>
+  const listBox=document.getElementById('rankList');
+  listBox.innerHTML=rows.length?rows.map(([p,v,pub],i)=>
     `<div class="rank-row" data-drill="platform" data-key="${p}">
-       <span class="rank-name">${p}</span>
-       <div class="rank-track"><div class="rank-fill" style="width:${v/max*100}%;background:linear-gradient(90deg,${colors[i]}88,${colors[i]});color:${colors[i]}"></div></div>
+       <span class="rank-name">${p}<span class="cov-badge">${pub}已发</span></span>
+       <div class="rank-track"><div class="rank-fill" style="width:${v/max*100}%;background:linear-gradient(90deg,${colors[i%6]}88,${colors[i%6]});color:${colors[i%6]}"></div></div>
        <span class="rank-val">${v}<small>条</small></span></div>`).join(''):'<div style="color:#7fa8d0;font-size:13px">暂无数据</div>';
+  // 覆盖统计脚注
+  const covered=PLATFORM_COV.filter(p=>p.total>0).length;
+  const total=PLATFORM_COV.length;
+  const foot=document.getElementById('covFoot');
+  if(foot)foot.innerHTML=`覆盖 <b>${covered}</b>/${total} 家平台 · 已发布 <b>${PLATFORM_COV.reduce((s,p)=>s+p.published,0)}</b> 条`;
 }
 function renderTable(){
-  document.getElementById('sumRes').textContent=STAT.res;
-  document.getElementById('sumPub').textContent=RESOURCES.filter(r=>r.status==='published').length||STAT.res;
-  document.getElementById('resTableBody').innerHTML=RESOURCES.slice(0,8).map((r,i)=>
+  // 收录动态：使用 recentResources（最近收录的已发布资源）
+  document.getElementById('sumRes').textContent=RECENT_RES.length;
+  document.getElementById('sumPub').textContent=RECENT_RES.length;
+  document.getElementById('resTableBody').innerHTML=RECENT_RES.slice(0,8).map((r,i)=>
     `<tr data-drill="resource" data-key="${r.id}"><td class="idx">${String(i+1).padStart(2,'0')}</td>
-      <td>${r.title}</td><td>${r.platform}</td><td>${claimOf(r.claim)}</td>
-      <td><span class="tag ${r.status==='published'?'publish':'review'}">${r.status==='published'?'已发布':'待审核'}</span></td></tr>`).join('');
+      <td>${r.title}</td><td>${r.platform}</td><td>${r.quotaDesc||'—'}</td>
+      <td>${(r.createdAt||'').slice(0,16).replace('T',' ')}</td></tr>`).join('');
 }
 function renderKpi(){
   const rate=STAT.user?Math.round(STAT.subscription/STAT.user*100):0;
@@ -625,15 +687,42 @@ function renderOps(){
     });
   }
 }
+function renderGithubRank(){
+  const list=GH_RANK.filter(r=>!ghTheme||(r.categories||[]).includes(ghTheme)).slice(0,6);
+  const max=Math.max(1,...list.map(r=>r.stars));
+  const colors=['#ff9d2e','#ffb43a','#2f9fff','#00e5ff','#00d9a0','#7b8cff'];
+  const box=document.getElementById('ghList');
+  if(!list.length){box.innerHTML='<div class="gh-empty">暂无榜单数据</div>';return}
+  box.innerHTML=list.map((r,i)=>
+    `<div class="gh-row" data-ghrepo="${r.full_name}">
+       <span class="gh-name"><a href="${r.url}" target="_blank" rel="noopener nofollow">${r.full_name}</a></span>
+       <div class="gh-track"><div class="gh-fill" style="width:${r.stars/max*100}%;background:linear-gradient(90deg,${colors[i]}88,${colors[i]});color:${colors[i]}"></div></div>
+       <span class="gh-val">${r.stars.toLocaleString()}<small>★</small></span></div>`).join('');
+}
 function renderTrend(mode){
   trendMode=mode;
-  // 从真实 TREND 取数：collect=资源新增，claim=领取
-  const series=(TREND.length?TREND:[{resources:0,redirects:0,claims:0}]);
-  const key=mode==='collect'?'resources':'claims';
-  const now=series.map(p=>Number(p[key])||0);
-  const half=Math.floor(now.length/2);
-  const prev=now.map((v,i)=>i<half?v:0); // 无历史对比时以前半段示意
-  const W=440,H=220,pad=24,max=Math.max(4,...now,...prev);
+  // 数据对比：使用 dailyComparison（today/yesterday/weekTotal + 每日序列）
+  const daily=DAILY_CMP.daily||[];
+  const today=DAILY_CMP.today||0, yester=DAILY_CMP.yesterday||0, week=DAILY_CMP.weekTotal||0;
+  // 顶部对比汇总
+  const sumBox=document.getElementById('cmpSum');
+  if(sumBox)sumBox.innerHTML=[
+    ['today','#ff9d2e','今日新增',today,'条'],
+    ['yester','#2f9fff','昨日新增',yester,'条'],
+    ['week','#00e6a0','近7天合计',week,'条'],
+  ].map(([cls,c,l,v,u])=>`<div class="cs ${cls}"><div class="n" style="color:${c}">${v}<small>${u}</small></div><div class="l">${l}</div></div>`).join('');
+  // 折线图：每日新增（collect 模式）或领取（claim 模式，复用 TREND）
+  let series;
+  if(mode==='claim'){
+    series=(TREND.length?TREND:[{resources:0,redirects:0,claims:0}]).map(p=>({date:p.date,count:Number(p.claims)||0}));
+  }else{
+    series=daily.map(d=>({date:d.date,count:Number(d.count)||0}));
+  }
+  const now=series.map(p=>p.count);
+  // 无历史对比时，以周合计均值作为参考线
+  const avg=now.length?Math.round(now.reduce((a,b)=>a+b,0)/now.length):0;
+  const prev=now.map(v=>avg);
+  const W=440,H=200,pad=24,max=Math.max(4,...now,...prev);
   const pts=a=>a.map((v,i)=>[pad+i*(W-2*pad)/Math.max(1,a.length-1),H-pad-v/max*(H-2*pad)]);
   const toPath=p=>p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
   const pn=pts(now),pp=pts(prev);
@@ -648,7 +737,7 @@ function renderTrend(mode){
     `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9d2e" stop-opacity=".35"/><stop offset="1" stop-color="#ff9d2e" stop-opacity="0"/></linearGradient></defs>
      ${grid}
      <path d="${area(pp)}" fill="rgba(47,143,255,.12)"/>
-     <path d="${toPath(pp)}" fill="none" stroke="#2f9fff" stroke-width="2"/>
+     <path d="${toPath(pp)}" fill="none" stroke="#2f9fff" stroke-width="2" stroke-dasharray="4 3"/>
      <path d="${area(pn)}" fill="url(#ga)"/>
      <path d="${toPath(pn)}" fill="none" stroke="#ff9d2e" stroke-width="2.5"/>
      ${pn.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="#ffd24a"/>`).join('')}
@@ -656,7 +745,7 @@ function renderTrend(mode){
 }
 function renderAll(){
   renderBigCards();renderRank(rankMode);renderTable();renderKpi();
-  renderTrio();renderUsers();renderOps();renderTrend(trendMode);
+  renderTrio();renderUsers();renderOps();renderGithubRank();renderTrend(trendMode);
 }
 
 /* Tab 切换（300ms 缓动 + 联动） */
@@ -666,6 +755,7 @@ document.querySelectorAll('.sw').forEach(sw=>sw.addEventListener('click',()=>{
   sw.classList.add('on');
   if(sw.dataset.rank)renderRank(sw.dataset.rank);
   if(sw.dataset.trend)renderTrend(sw.dataset.trend);
+  if(sw.dataset.ghtheme!==undefined){ghTheme=sw.dataset.ghtheme;renderGithubRank()}
 }));
 document.querySelectorAll('.nav-tab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));
@@ -677,8 +767,8 @@ const drill=document.getElementById('drill'),drillTitle=document.getElementById(
 function showDrill(title,items){
   drillTitle.textContent=title;
   drillList.innerHTML=items.length?items.map(r=>`<div class="drill-item">
-    <div><div class="t">${r.title}</div><div class="m">${r.platform} · ${regionOf(r.region)} · ${claimOf(r.claim)}</div></div>
-    <div class="q">${r.quota}</div></div>`).join(''):'<div class="drill-empty">暂无匹配资源</div>';
+    <div><div class="t">${r.title}</div><div class="m">${r.platform} · ${regionOf(r.region||'domestic')} · ${claimOf(r.claim||'free')}</div></div>
+    <div class="q">${r.quotaDesc||r.quota||'—'}</div></div>`).join(''):'<div class="drill-empty">暂无匹配资源</div>';
   drill.classList.add('show');
 }
 function filterBy(type,key){
@@ -687,13 +777,35 @@ function filterBy(type,key){
     case 'tag':return {title:'标签下钻 · '+key,items:RESOURCES.filter(r=>r.tags.includes(key))};
     case 'region':return {title:'地区下钻 · '+regionOf(key),items:RESOURCES.filter(r=>r.region===key)};
     case 'claim':return {title:'领取方式下钻 · '+claimOf(key),items:RESOURCES.filter(r=>r.claim===key)};
-    case 'resource':{const r=RESOURCES.find(x=>String(x.id)===String(key));return {title:'资源详情',items:r?[r]:[]}}
+    case 'resource':{
+      const pool=[...RESOURCES,...RECENT_RES];
+      const r=pool.find(x=>String(x.id)===String(key));
+      return {title:'资源详情',items:r?[r]:[]}
+    }
     case 'metric':return {title:'指标明细 · '+(key==='res'?'收录资源':key==='platform'?'覆盖平台':'领取次数'),
       items:key==='platform'?RESOURCES.map(r=>({...r,title:r.platform+' · '+r.title})):RESOURCES};
     default:return {title:'明细',items:[]};
   }
 }
+/* GitHub 榜单行下钻：复用浮层显示仓库详情 */
+function showGhDrill(r){
+  drillTitle.textContent='仓库详情 · '+r.full_name;
+  drillList.innerHTML=`<div class="drill-item">
+    <div><div class="t">${r.full_name}</div><div class="m">${r.description||'暂无简介'}</div></div>
+    <div class="q">⭐ ${r.stars.toLocaleString()}</div></div>
+    <div class="drill-item">
+      <div><div class="t">指标</div><div class="m">🍴 ${r.forks.toLocaleString()} forks · ${r.language||'多语言'} · ${r.license||'未声明协议'}</div></div>
+    </div>
+    <div class="drill-item" style="border-left-color:#ffd24a">
+      <div><div class="t">主题分类</div><div class="m">${(r.categories||[]).map(c=>({ai:'AI 综合',llm:'大模型',agent:'AI 智能体',devtools:'开发工具'}[c]||c)).join('、')||'未分类'}</div></div>
+    </div>
+    <a class="gh-drill-link" href="${r.url}" target="_blank" rel="noopener nofollow">前往仓库 →</a>`;
+  drill.classList.add('show');
+}
 document.addEventListener('click',e=>{
+  if(e.target.closest('a'))return;
+  const gr=e.target.closest('.gh-row');
+  if(gr){const r=GH_RANK.find(x=>x.full_name===gr.dataset.ghrepo);if(r)showGhDrill(r);return}
   const el=e.target.closest('[data-drill]');
   if(el){const {title,items}=filterBy(el.dataset.drill,el.dataset.key);showDrill(title,items)}
 });

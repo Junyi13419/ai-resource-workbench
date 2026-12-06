@@ -570,6 +570,48 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 .agree-line input{margin-top:3px;flex:none;accent-color:#00e5ff;width:15px;height:15px}
 .agree-link{color:#00e5ff}
 
+/* ============ 软件大全 ============ */
+.softwares{max-width:1100px;margin:0 auto}
+/* 品类筛选 Tab */
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{
+  border:1px solid rgba(0,150,220,.3);background:rgba(3,12,26,.4);
+  border-radius:999px;padding:7px 15px;font-size:13px;color:var(--sub);
+  cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:6px;
+}
+.tab:hover{border-color:var(--cyan);color:#bff4ff}
+.tab-active{
+  background:linear-gradient(135deg,rgba(0,229,255,.22),rgba(0,150,220,.12));
+  border-color:var(--cyan);color:#eaf6ff;box-shadow:0 0 12px rgba(0,229,255,.25);
+}
+.tab-count{font-size:11px;opacity:.75;font-family:Consolas,monospace}
+/* 品类徽章（软件卡片） */
+.badge-cat{background:rgba(0,229,255,.12);color:#bff4ff;border:1px solid rgba(0,229,255,.4)}
+/* 授权方式标签 */
+.chip-license{font-weight:600}
+.chip-license.license-free{color:var(--green);background:rgba(0,230,160,.1);border-color:rgba(0,230,160,.3)}
+.chip-license.license-freemium{color:#7fb6ff;background:rgba(47,143,255,.1);border-color:rgba(47,143,255,.3)}
+.chip-license.license-paid{color:var(--orange);background:rgba(255,157,46,.1);border-color:rgba(255,157,46,.3)}
+.chip-license.license-open_source{color:var(--green);background:rgba(0,230,160,.1);border-color:rgba(0,230,160,.3)}
+.chip-license.license-subscription{color:var(--yellow);background:rgba(255,210,74,.1);border-color:rgba(255,210,74,.3)}
+/* 小尺寸按钮（软件卡片官网入口） */
+.btn-sm{padding:6px 14px;font-size:13px}
+/* 分页 */
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:24px}
+.pager .btn:disabled{opacity:.35;cursor:not-allowed}
+.pager-info{color:var(--sub);font-size:13px}
+
+/* ============ GitHub 热门榜 ============ */
+.gh-card .card-head{align-items:center}
+.gh-rank{flex:none;min-width:44px;text-align:center;font-size:18px;font-weight:800;
+  color:#ffd24a;text-shadow:0 0 8px rgba(255,210,74,.5);font-family:Consolas,monospace}
+.gh-card .card-title a{color:inherit;text-decoration:none}
+.gh-card .card-title a:hover{color:#00e5ff}
+.gh-card .card-tags{min-height:24px}
+.gh-stat{font-size:12px;color:#8fb8e0;white-space:nowrap;font-family:Consolas,monospace}
+.gh-card .card-foot{justify-content:flex-start;flex-wrap:wrap;gap:10px}
+.gh-card .card-foot .btn{margin-left:auto}
+
 /* ============ 移动端 ============ */
 @media (max-width:860px){
   .topbar{padding:0 14px;gap:10px;flex-wrap:wrap;height:auto;min-height:62px;padding-top:8px;padding-bottom:8px}
@@ -591,6 +633,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   .invite-link-row{flex-direction:column}
   .invite-link-row .btn{width:100%}
   .search-box{margin-left:0;width:100%}.search-box .input{flex:1;min-width:0}
+  .tabs{width:100%}
   .platform-grid{grid-template-columns:repeat(2,1fr)}
   .table{font-size:12px}.table th,.table td{padding:8px 6px}
 }

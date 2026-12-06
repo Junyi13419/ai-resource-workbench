@@ -234,14 +234,15 @@ export function createAdminPlugin(store: AdminStore, adminToken: string) {
 
       const result = await store.createSoftware({
         name,
-        alias: body.alias === undefined ? null : String(body.alias),
+        // null 字段保持 null，避免被 String() 转成字符串 "null"
+        alias: body.alias == null ? null : String(body.alias),
         category,
         description,
         platforms: (body.platforms as string[] | undefined) ?? [],
         license,
-        price_desc: body.price_desc === undefined ? null : String(body.price_desc),
+        price_desc: body.price_desc == null ? null : String(body.price_desc),
         official_url: officialUrl,
-        icon_url: body.icon_url === undefined ? null : String(body.icon_url),
+        icon_url: body.icon_url == null ? null : String(body.icon_url),
         tags: (body.tags as string[] | undefined) ?? [],
         source: body.source === undefined ? 'manual' : String(body.source),
       });
